@@ -104,7 +104,7 @@ function moveToNextStage(lead: Lead, event: MouseEvent) {
           <span class="text-[11px] font-normal text-slate-500 hidden md:inline">• Drag cards or use quick controls</span>
         </h2>
       </div>      <div class="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">
-        Total Pipeline Value: <strong class="text-indigo-600 dark:text-indigo-400 font-mono font-bold">Rs. {{ store.leads.reduce((a, b) => a + (b.dealValue || 0), 0).toLocaleString() }}</strong>
+        Active Pipeline Value: <strong class="text-indigo-600 dark:text-indigo-400 font-mono font-bold">Rs. {{ store.activePipelineValue.toLocaleString() }}</strong>
       </div>
     </div>
 
@@ -192,9 +192,9 @@ function moveToNextStage(lead: Lead, event: MouseEvent) {
                 v-if="lead.nextFollowUpDate"
                 :class="[
                   'flex items-center gap-1 text-[10px] mt-1 font-semibold',
-                  isFollowUpOverdue(lead.nextFollowUpDate, lead.nextFollowUpTime)
+                  lead.stage !== 'Won / Closed' && lead.stage !== 'Lost' && isFollowUpOverdue(lead.nextFollowUpDate, lead.nextFollowUpTime)
                     ? 'text-rose-600'
-                    : isFollowUpDueToday(lead.nextFollowUpDate)
+                    : lead.stage !== 'Won / Closed' && lead.stage !== 'Lost' && isFollowUpDueToday(lead.nextFollowUpDate)
                     ? 'text-amber-600'
                     : 'text-slate-400'
                 ]"

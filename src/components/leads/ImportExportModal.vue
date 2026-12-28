@@ -84,17 +84,23 @@ function parseCSVLine(line: string): string[] {
   return result.map(s => s.replace(/^"|"$/g, '').trim());
 }
 
-function confirmImport() {
+async function confirmImport() {
   if (store.currentUser?.role !== 'SuperAdmin') {
     errorMessage.value = 'Permission denied: Only SuperAdmin is authorized to import leads.';
     return;
   }
   if (parsedData.value.length === 0) return;
-  const count = store.importLeadsFromCSV(parsedData.value);
-  successMessage.value = `Successfully imported ${count} leads into the CRM!`;
-  parsedData.value = [];
-  parsedLeadsCount.value = null;
-  if (fileInput.value) fileInput.value.value = '';
+  errorMessage.value = '';
+  successMessage.value = '';
+  try {
+    const count = await store.importLeadsFromCSV(parsedData.value);
+    successMessage.value = `Successfully imported ${count} leads into the CRM!`;
+    parsedData.value = [];
+    parsedLeadsCount.value = null;
+    if (fileInput.value) fileInput.value.value = '';
+  } catch (err: any) {
+    errorMessage.value = err?.message || 'Import encountered an error.';
+  }
 }
 
 function downloadSampleCSV() {

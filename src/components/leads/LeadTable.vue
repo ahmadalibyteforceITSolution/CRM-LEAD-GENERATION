@@ -6,6 +6,7 @@ import PriorityBadge from '@/components/common/PriorityBadge.vue';
 import StageBadge from '@/components/common/StageBadge.vue';
 import RuleHealthBadge from '@/components/common/RuleHealthBadge.vue';
 import { formatDate, isFollowUpOverdue, isFollowUpDueToday } from '@/utils/dateUtils';
+import { sanitizePhoneForTel } from '@/utils/phoneUtils';
 import {
   PhoneCall,
   MessageCircle,
@@ -15,6 +16,9 @@ import {
   ChevronLeft,
   ChevronsLeft,
   ChevronsRight,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
   Filter,
   UserCheck,
   Building,
@@ -33,7 +37,62 @@ import { watch } from 'vue';
 const store = useCRMStore();
 const mobileViewMode = ref<'cards' | 'table'>('cards');
 
-// --- Pagination State & Logic ---
+// --- Sorting & Pagination State & Logic ---
+type SortKey = 'name' | 'stage' | 'priority' | 'assignedSalesperson' | 'nextFollowUpDate' | 'dealValue' | '';
+const sortKey = ref<SortKey>('');
+const sortDir = ref<'asc' | 'desc'>('asc');
+
+function toggleSort(key: SortKey) {
+  if (sortKey.value === key) {
+    if (sortDir.value === 'asc') {
+      sortDir.value = 'desc';
+    } else {
+      sortKey.value = '';
+      sortDir.value = 'asc';
+    }
+  } else {
+    sortKey.value = key;
+    sortDir.value = 'asc';
+  }
+  currentPage.value = 1;
+}
+
+const priorityWeight: Record<string, number> = { Hot: 1, Warm: 2, Cold: 3, 'Not Qualified': 4 };
+
+const sortedLeads = computed(() => {
+  const list = [...store.filteredLeads];
+  if (!sortKey.value) return list;
+  const dir = sortDir.value === 'asc' ? 1 : -1;
+  return list.sort((a, b) => {
+    switch (sortKey.value) {
+      case 'name':
+        return (a.name || '').localeCompare(b.name || '') * dir;
+      case 'dealValue':
+        return ((a.dealValue || 0) - (b.dealValue || 0)) * dir;
+      case 'stage':
+        return (a.stage || '').localeCompare(b.stage || '') * dir;
+      case 'priority':
+        return ((priorityWeight[a.priority] || 99) - (priorityWeight[b.priority] || 99)) * dir;
+      case 'assignedSalesperson':
+        return (a.assignedSalesperson || '').localeCompare(b.assignedSalesperson || '') * dir;
+      case 'nextFollowUpDate':
+        return (a.nextFollowUpDate || '9999-99-99').localeCompare(b.nextFollowUpDate || '9999-99-99') * dir;
+      default:
+        return 0;
+    }
+  });
+});
+
+function isLeadOverdue(lead: Lead): boolean {
+  if (lead.stage === 'Won / Closed' || lead.stage === 'Lost') return false;
+  return isFollowUpOverdue(lead.nextFollowUpDate, lead.nextFollowUpTime);
+}
+
+function isLeadDueToday(lead: Lead): boolean {
+  if (lead.stage === 'Won / Closed' || lead.stage === 'Lost') return false;
+  return isFollowUpDueToday(lead.nextFollowUpDate);
+}
+
 const currentPage = ref(1);
 const itemsPerPage = ref(10);
 const pageSizeOptions = [10, 25, 50, 100];
@@ -66,12 +125,12 @@ watch(
   }
 );
 
-const totalLeads = computed(() => store.filteredLeads.length);
+const totalLeads = computed(() => sortedLeads.value.length);
 const totalPages = computed(() => Math.max(1, Math.ceil(totalLeads.value / itemsPerPage.value)));
 
 const paginatedLeads = computed(() => {
   const start = (currentPage.value - 1) * itemsPerPage.value;
-  return store.filteredLeads.slice(start, start + itemsPerPage.value);
+  return sortedLeads.value.slice(start, start + itemsPerPage.value);
 });
 
 const startItemIndex = computed(() => {
@@ -313,7 +372,10 @@ function resetAllFilters() {
           </button>
         </div>
 
-        <div>
+        <div v-if="store.isLoading && !store.hasLoadedOnce" class="text-slate-400">
+          Loading leads...
+        </div>
+        <div v-else>
           Showing <strong class="text-slate-900 dark:text-white">{{ store.filteredLeads.length }}</strong> of {{ store.leads.length }} leads
         </div>
       </div>
@@ -385,9 +447,9 @@ function resetAllFilters() {
             v-if="lead.nextFollowUpDate"
             :class="[
               'flex items-center gap-1 text-[10px] mt-1 font-semibold',
-              isFollowUpOverdue(lead.nextFollowUpDate, lead.nextFollowUpTime)
+              isLeadOverdue(lead)
                 ? 'text-rose-600 dark:text-rose-400'
-                : isFollowUpDueToday(lead.nextFollowUpDate)
+                : isLeadDueToday(lead)
                 ? 'text-amber-600 dark:text-amber-400'
                 : 'text-slate-500 dark:text-slate-400'
             ]"
@@ -402,7 +464,7 @@ function resetAllFilters() {
           <div class="flex items-center gap-2">
             <a
               v-if="lead.phoneNumber"
-              :href="'tel:' + lead.phoneNumber"
+              :href="'tel:' + sanitizePhoneForTel(lead.phoneNumber)"
               class="inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 font-semibold"
             >
               <PhoneCall class="w-3.5 h-3.5" />
@@ -443,8 +505,14 @@ function resetAllFilters() {
         </div>
       </div>
 
+      <!-- Loading State -->
+      <div v-if="store.isLoading && !store.hasLoadedOnce" class="py-16 text-center text-slate-400">
+        <div class="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+        <p class="text-xs font-semibold text-slate-500">Syncing leads from database...</p>
+      </div>
+
       <!-- Empty State -->
-      <div v-if="store.filteredLeads.length === 0" class="py-16 text-center text-slate-400">
+      <div v-else-if="store.filteredLeads.length === 0" class="py-16 text-center text-slate-400">
         <div class="max-w-sm mx-auto space-y-3">
           <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-500">
             <Filter class="w-6 h-6" />
@@ -496,14 +564,49 @@ function resetAllFilters() {
       <table class="w-full min-w-[950px] text-left border-collapse text-xs">
         <thead class="sticky top-0 bg-slate-100/95 dark:bg-slate-900/95 backdrop-blur z-10 border-b border-slate-200 dark:border-slate-800">
           <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            <th class="py-3 px-4">Lead & Organization</th>
+            <th @click="toggleSort('name')" class="py-3 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none">
+              <div class="inline-flex items-center gap-1">
+                <span>Lead & Organization</span>
+                <ArrowUp v-if="sortKey === 'name' && sortDir === 'asc'" class="w-3 h-3 text-indigo-500" />
+                <ArrowDown v-else-if="sortKey === 'name' && sortDir === 'desc'" class="w-3 h-3 text-indigo-500" />
+                <ArrowUpDown v-else class="w-3 h-3 opacity-40" />
+              </div>
+            </th>
             <th class="py-3 px-4">Direct Contact</th>
             <th class="py-3 px-4">Source & Industry</th>
-            <th class="py-3 px-4">Pipeline Stage</th>
-            <th class="py-3 px-4">Priority</th>
+            <th @click="toggleSort('stage')" class="py-3 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none">
+              <div class="inline-flex items-center gap-1">
+                <span>Pipeline Stage</span>
+                <ArrowUp v-if="sortKey === 'stage' && sortDir === 'asc'" class="w-3 h-3 text-indigo-500" />
+                <ArrowDown v-else-if="sortKey === 'stage' && sortDir === 'desc'" class="w-3 h-3 text-indigo-500" />
+                <ArrowUpDown v-else class="w-3 h-3 opacity-40" />
+              </div>
+            </th>
+            <th @click="toggleSort('priority')" class="py-3 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none">
+              <div class="inline-flex items-center gap-1">
+                <span>Priority</span>
+                <ArrowUp v-if="sortKey === 'priority' && sortDir === 'asc'" class="w-3 h-3 text-indigo-500" />
+                <ArrowDown v-else-if="sortKey === 'priority' && sortDir === 'desc'" class="w-3 h-3 text-indigo-500" />
+                <ArrowUpDown v-else class="w-3 h-3 opacity-40" />
+              </div>
+            </th>
             <th class="py-3 px-4">5-Rule Standard</th>
-            <th class="py-3 px-4">Assigned Rep</th>
-            <th class="py-3 px-4">Next Action / Follow-up</th>
+            <th @click="toggleSort('assignedSalesperson')" class="py-3 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none">
+              <div class="inline-flex items-center gap-1">
+                <span>Assigned Rep</span>
+                <ArrowUp v-if="sortKey === 'assignedSalesperson' && sortDir === 'asc'" class="w-3 h-3 text-indigo-500" />
+                <ArrowDown v-else-if="sortKey === 'assignedSalesperson' && sortDir === 'desc'" class="w-3 h-3 text-indigo-500" />
+                <ArrowUpDown v-else class="w-3 h-3 opacity-40" />
+              </div>
+            </th>
+            <th @click="toggleSort('nextFollowUpDate')" class="py-3 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none">
+              <div class="inline-flex items-center gap-1">
+                <span>Next Action / Follow-up</span>
+                <ArrowUp v-if="sortKey === 'nextFollowUpDate' && sortDir === 'asc'" class="w-3 h-3 text-indigo-500" />
+                <ArrowDown v-else-if="sortKey === 'nextFollowUpDate' && sortDir === 'desc'" class="w-3 h-3 text-indigo-500" />
+                <ArrowUpDown v-else class="w-3 h-3 opacity-40" />
+              </div>
+            </th>
             <th class="py-3 px-4 text-right">Quick Outreach</th>
           </tr>
         </thead>
@@ -550,7 +653,7 @@ function resetAllFilters() {
             <td class="py-3.5 px-4" @click.stop>
               <div class="space-y-1">
                 <div v-if="lead.phoneNumber" class="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-mono text-[11px]">
-                  <a :href="'tel:' + lead.phoneNumber" class="hover:text-indigo-600 flex items-center gap-1">
+                  <a :href="'tel:' + sanitizePhoneForTel(lead.phoneNumber)" class="hover:text-indigo-600 flex items-center gap-1">
                     <PhoneCall class="w-3 h-3 text-indigo-500" />
                     <span>{{ lead.phoneNumber }}</span>
                   </a>
@@ -621,19 +724,19 @@ function resetAllFilters() {
                   v-if="lead.nextFollowUpDate"
                   :class="[
                     'flex items-center gap-1 text-[11px] mt-0.5 font-medium',
-                    isFollowUpOverdue(lead.nextFollowUpDate, lead.nextFollowUpTime)
+                    isLeadOverdue(lead)
                       ? 'text-rose-600 dark:text-rose-400 font-bold'
-                      : isFollowUpDueToday(lead.nextFollowUpDate)
+                      : isLeadDueToday(lead)
                       ? 'text-amber-600 dark:text-amber-400 font-bold'
                       : 'text-slate-500 dark:text-slate-400'
                   ]"
                 >
                   <Clock class="w-3 h-3" />
                   <span>{{ formatDate(lead.nextFollowUpDate, 'dd MMM') }} {{ lead.nextFollowUpTime }}</span>
-                  <span v-if="isFollowUpOverdue(lead.nextFollowUpDate, lead.nextFollowUpTime)" class="text-[9px] uppercase px-1 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">
+                  <span v-if="isLeadOverdue(lead)" class="text-[9px] uppercase px-1 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">
                     Overdue
                   </span>
-                  <span v-else-if="isFollowUpDueToday(lead.nextFollowUpDate)" class="text-[9px] uppercase px-1 rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
+                  <span v-else-if="isLeadDueToday(lead)" class="text-[9px] uppercase px-1 rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
                     Today
                   </span>
                 </div>
@@ -685,8 +788,16 @@ function resetAllFilters() {
             </td>
           </tr>
 
+          <!-- Loading State -->
+          <tr v-if="store.isLoading && !store.hasLoadedOnce">
+            <td colspan="9" class="py-16 text-center text-slate-400">
+              <div class="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+              <p class="text-xs font-semibold text-slate-500">Syncing leads from database...</p>
+            </td>
+          </tr>
+
           <!-- Empty State -->
-          <tr v-if="store.filteredLeads.length === 0">
+          <tr v-else-if="store.filteredLeads.length === 0">
             <td colspan="9" class="py-16 text-center text-slate-400">
               <div class="max-w-sm mx-auto space-y-3">
                 <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-500">

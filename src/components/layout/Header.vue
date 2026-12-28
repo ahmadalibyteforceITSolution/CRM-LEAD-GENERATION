@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useCRMStore } from '@/stores/crmStore';
 import {
   Search,
@@ -19,6 +19,45 @@ const store = useCRMStore();
 
 const isUserMenuOpen = ref(false);
 const isBellMenuOpen = ref(false);
+const bellContainerRef = ref<HTMLElement | null>(null);
+const userContainerRef = ref<HTMLElement | null>(null);
+
+function toggleBellMenu() {
+  isBellMenuOpen.value = !isBellMenuOpen.value;
+  if (isBellMenuOpen.value) isUserMenuOpen.value = false;
+}
+
+function toggleUserMenu() {
+  isUserMenuOpen.value = !isUserMenuOpen.value;
+  if (isUserMenuOpen.value) isBellMenuOpen.value = false;
+}
+
+function handleDocumentClick(event: MouseEvent) {
+  const target = event.target as Node;
+  if (isBellMenuOpen.value && bellContainerRef.value && !bellContainerRef.value.contains(target)) {
+    isBellMenuOpen.value = false;
+  }
+  if (isUserMenuOpen.value && userContainerRef.value && !userContainerRef.value.contains(target)) {
+    isUserMenuOpen.value = false;
+  }
+}
+
+function handleHeaderKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    isBellMenuOpen.value = false;
+    isUserMenuOpen.value = false;
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', handleDocumentClick);
+  window.addEventListener('keydown', handleHeaderKeydown);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleDocumentClick);
+  window.removeEventListener('keydown', handleHeaderKeydown);
+});
 
 const urgentRemindersCount = computed(() => {
   return store.queueOverdueFollowUps.length + store.queueFollowUpsDueToday.length;
@@ -48,9 +87,9 @@ function handleRefreshDB() {
 </script>
 
 <template>
-  <header class="border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur px-3 sm:px-6 py-2 sm:py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 sticky top-0 z-20">
+  <header class="border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur px-3 sm:px-5 py-2 sm:py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 sticky top-0 z-20">
     <!-- ROW 1 on Mobile / Left side on Desktop: Brand & Mobile Add Lead -->
-    <div class="flex items-center justify-between sm:justify-start gap-2 sm:gap-4 w-full sm:w-auto sm:flex-1 min-w-0">
+    <div class="flex items-center justify-between sm:justify-start gap-2 sm:gap-3 w-full sm:w-auto flex-shrink-0">
       <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
         <!-- Mobile Sidebar Toggle -->
         <button
@@ -91,7 +130,7 @@ function handleRefreshDB() {
     </div>
 
     <!-- Search Input (Middle) -->
-    <div class="relative flex-1 max-w-md w-full">
+    <div class="relative flex-1 min-w-[140px] max-w-md w-full">
       <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
       <input
         v-model="store.searchQuery"
@@ -112,15 +151,16 @@ function handleRefreshDB() {
 
     <!-- ROW 2 on Mobile / Right Controls on Desktop: Rep, Refresh, Bell, CSV, Desktop Add Lead -->
     <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto pt-1.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
-      <!-- Active Salesperson Selector -->
+      <!-- Active Salesperson Filter -->
       <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/90 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 flex-1 sm:flex-initial min-w-0">
         <UserCheck class="w-3.5 h-3.5 text-indigo-500 flex-shrink-0" />
-        <span class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:inline flex-shrink-0">Rep:</span>
+        <span class="text-[11px] text-slate-500 dark:text-slate-400 hidden md:inline flex-shrink-0">Rep:</span>
         <select
           v-if="store.currentUser?.role === 'SuperAdmin' || store.currentUser?.role === 'Admin'"
-          v-model="store.currentSalesperson"
-          class="bg-transparent text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer w-full truncate"
+          v-model="store.selectedSalespersonFilter"
+          class="bg-transparent text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer w-full sm:w-auto max-w-[130px] truncate"
         >
+          <option value="all">All Reps</option>
           <option v-for="sp in store.salespersons" :key="sp.id" :value="sp.name">
             {{ sp.name }}
           </option>
@@ -143,9 +183,9 @@ function handleRefreshDB() {
         </button>
 
         <!-- Urgent Reminders Dropdown -->
-        <div class="relative">
+        <div ref="bellContainerRef" class="relative">
           <button
-            @click="isBellMenuOpen = !isBellMenuOpen"
+            @click.stop="toggleBellMenu"
             class="relative p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors"
             title="Follow-Up Notifications"
           >
@@ -211,14 +251,14 @@ function handleRefreshDB() {
           </div>
         </div>
 
-        <!-- Import / Export CSV (Desktop/Tablet) -->
+        <!-- Import / Export CSV -->
         <button
           @click="handleOpenImportExport"
           title="Import / Export Lead Data (CSV)"
-          class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors"
         >
           <FileSpreadsheet class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-          <span>CSV</span>
+          <span class="hidden md:inline">CSV</span>
         </button>
 
         <!-- Desktop Add Lead Button - strictly SuperAdmin only -->
@@ -232,9 +272,9 @@ function handleRefreshDB() {
         </button>
 
         <!-- User Profile & Logout Dropdown -->
-        <div class="relative">
+        <div ref="userContainerRef" class="relative">
           <button
-            @click="isUserMenuOpen = !isUserMenuOpen"
+            @click.stop="toggleUserMenu"
             class="flex items-center gap-1.5 p-1 sm:p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors"
             title="User Profile & Settings"
           >

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useCRMStore } from '@/stores/crmStore';
 import { PipelineStage, LeadPriority, LeadSource, ContactChannel } from '@/types/crm';
 import PriorityBadge from '@/components/common/PriorityBadge.vue';
@@ -71,7 +71,7 @@ const allSources: LeadSource[] = [
   'Other'
 ];
 
-function handleQuickLogActivity() {
+async function handleQuickLogActivity() {
   if (!lead.value || !newActivityNotes.value.trim()) return;
 
   const today = getTodayString();
@@ -80,19 +80,23 @@ function handleQuickLogActivity() {
     ? `Follow up ${formatDate(newActivityFollowUpDate.value, 'dd MMM')}, ${newActivityFollowUpTime.value}`
     : 'None';
 
+  const activityType = newActivityType.value;
   let channel: ContactChannel = 'Cold Call';
   let attended: 'Answered' | 'Replied' | 'Attended' | 'Scheduled' | 'Rejected' = 'Answered';
 
-  if (newActivityType.value === 'whatsapp') {
+  if (activityType === 'call') {
+    channel = 'Cold Call';
+    attended = 'Answered';
+  } else if (activityType === 'whatsapp') {
     channel = 'WhatsApp Chat';
     attended = 'Replied';
-  } else if (newActivityType.value === 'meeting') {
+  } else if (activityType === 'meeting') {
     channel = 'Meeting';
     attended = 'Scheduled';
-  } else if (newActivityType.value === 'note') {
+  } else if (activityType === 'note') {
     channel = 'Website Enquiry';
     attended = 'Attended';
-  } else if (newActivityType.value === 'not_qualified') {
+  } else if (activityType === 'not_qualified') {
     channel = 'Cold Call';
     attended = 'Rejected';
   }
@@ -100,38 +104,57 @@ function handleQuickLogActivity() {
   const leadId = lead.value?.id || (lead.value as any)?._id;
   if (!leadId) return;
 
-  store.addActivityItem({
-    leadId,
-    date: formatDate(today, 'dd MMM'),
-    time: nowTime,
-    channel,
-    salesperson: store.currentSalesperson,
-    attendedOrResponded: attended,
-    status: lead.value.stage,
-    notes: newActivityType.value === 'not_qualified' ? 'Not Qualified Reason: ' + newActivityNotes.value.trim() : newActivityNotes.value.trim(),
-    nextFollowUp: nextFmt,
-    type: newActivityType.value
-  });
+  const trimmedNotes = newActivityNotes.value.trim();
+  const activeRep = store.currentSalesperson && store.currentSalesperson.toLowerCase() !== 'superadmin'
+    ? store.currentSalesperson
+    : (lead.value.assignedSalesperson || 'Laiba Khan');
 
-  // Update lead follow-up
+  // Compute updated stage and outreach counters so Analytics & Smart Queues stay in sync
   const leadUpdates: any = {
-    lastContactedBy: store.currentSalesperson,
+    lastContactedBy: activeRep,
     lastContactDate: today,
     lastContactTime: nowTime,
-    nextAction: newActivityType.value === 'not_qualified' ? 'Lead marked as Not Qualified' : newActivityNotes.value.slice(0, 50)
+    nextAction: activityType === 'not_qualified' ? 'Lead marked as Not Qualified' : trimmedNotes.slice(0, 50)
   };
+
+  if (activityType === 'call') {
+    leadUpdates.totalCalls = (lead.value.totalCalls || 0) + 1;
+    if (lead.value.stage === 'New Lead') {
+      leadUpdates.stage = 'Call Attempted';
+    }
+  } else if (activityType === 'whatsapp') {
+    leadUpdates.totalWhatsApp = (lead.value.totalWhatsApp || 0) + 1;
+    if (lead.value.stage === 'New Lead' || lead.value.stage === 'Call Attempted') {
+      leadUpdates.stage = 'WhatsApp Sent';
+    }
+  }
 
   if (newActivityFollowUpDate.value) {
     leadUpdates.nextFollowUpDate = newActivityFollowUpDate.value;
     leadUpdates.nextFollowUpTime = newActivityFollowUpTime.value;
   }
 
-  if (newActivityType.value === 'not_qualified') {
+  if (activityType === 'not_qualified') {
     leadUpdates.priority = 'Not Qualified';
-    leadUpdates.notQualifiedReason = newActivityNotes.value.trim();
+    leadUpdates.notQualifiedReason = trimmedNotes;
   }
 
-  store.updateLead(leadId, leadUpdates);
+  const updatedStage = leadUpdates.stage || lead.value.stage;
+
+  await store.updateLead(leadId, leadUpdates);
+
+  await store.addActivityItem({
+    leadId,
+    date: formatDate(today, 'dd MMM'),
+    time: nowTime,
+    channel,
+    salesperson: activeRep,
+    attendedOrResponded: attended,
+    status: updatedStage,
+    notes: activityType === 'not_qualified' ? 'Not Qualified Reason: ' + trimmedNotes : trimmedNotes,
+    nextFollowUp: nextFmt,
+    type: activityType
+  });
 
   newActivityNotes.value = '';
 }
@@ -141,15 +164,24 @@ function handleFieldChange(field: string, value: any) {
     const leadId = lead.value.id || (lead.value as any)._id;
     if (!leadId) return;
 
+    const cleanVal = typeof value === 'string' ? value.trim() : value;
+
     if (field === 'assignedSalesperson') {
       store.updateLead(leadId, {
-        assignedSalesperson: value,
-        currentOwner: value,
-        nextFollowUpOwner: value
+        assignedSalesperson: cleanVal,
+        currentOwner: cleanVal,
+        nextFollowUpOwner: cleanVal
       });
       return;
     }
-    store.updateLead(leadId, { [field]: value });
+    if (field === 'projectLocation') {
+      store.updateLead(leadId, {
+        projectLocation: cleanVal,
+        city: cleanVal
+      });
+      return;
+    }
+    store.updateLead(leadId, { [field]: cleanVal });
   }
 }
 
@@ -233,11 +265,30 @@ function getNumericDealValue(budget: string): number {
 function closeDrawer() {
   store.isDetailDrawerOpen = false;
 }
+
+function handleDrawerKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && store.isDetailDrawerOpen) {
+    if (isDeleteConfirmOpen.value) {
+      isDeleteConfirmOpen.value = false;
+    } else if (!store.isEditLeadModalOpen && !store.isQuickCallModalOpen && !store.isQuickWhatsAppModalOpen) {
+      closeDrawer();
+    }
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleDrawerKeydown);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleDrawerKeydown);
+});
 </script>
 
 <template>
   <div
     v-if="store.isDetailDrawerOpen && lead"
+    @click.self="closeDrawer"
     class="fixed inset-0 z-50 overflow-hidden bg-slate-950/60 backdrop-blur-sm flex justify-end animate-in fade-in duration-200"
   >
     <div class="w-full sm:max-w-2xl lg:max-w-4xl bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 h-full flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-right duration-300">
@@ -322,9 +373,9 @@ function closeDrawer() {
       </div>
 
       <!-- Drawer Body: Grid layout (Left: Info & Ownership, Right: Timeline & Notes) -->
-      <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800 text-xs">
+      <div class="flex-1 overflow-y-auto lg:overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800 text-xs">
         <!-- LEFT COLUMN: Lead Information & Ownership (5 Cols) -->
-        <div class="lg:col-span-5 p-4 sm:p-6 space-y-5 sm:space-y-6 overflow-y-auto">
+        <div class="lg:col-span-5 p-4 sm:p-6 space-y-5 sm:space-y-6 lg:overflow-y-auto">
           <!-- 5-Rule Health Card -->
           <div class="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50/80 to-slate-50 dark:from-indigo-950/40 dark:to-slate-900 border border-indigo-200/70 dark:border-indigo-800/70 space-y-2">
             <div class="flex items-center justify-between">
@@ -482,7 +533,8 @@ function closeDrawer() {
                       <option value="Residential">Residential</option>
                       <option value="Commercial">Commercial</option>
                       <option value="Office">Office</option>
-                      <option value="Saloon">Saloon</option>
+                      <option value="Salon">Salon</option>
+                      <option v-if="lead.projectType === 'Saloon'" value="Saloon">Salon (Saloon)</option>
                       <option value="Restaurant">Restaurant</option>
                       <option value="Home">Home</option>
                       <option value="Other">Other</option>
@@ -598,6 +650,9 @@ function closeDrawer() {
                 <input
                   :value="lead.territory"
                   @change="handleFieldChange('territory', ($event.target as HTMLInputElement).value)"
+                  @blur="handleFieldChange('territory', ($event.target as HTMLInputElement).value)"
+                  @keydown.enter="($event.target as HTMLInputElement).blur()"
+                  placeholder="e.g. Lahore, Pakistan"
                   class="bg-slate-50 dark:bg-slate-800 font-semibold rounded-lg px-2 py-1 border border-slate-200 dark:border-slate-700 text-right w-36"
                 />
               </div>
@@ -631,7 +686,7 @@ function closeDrawer() {
         </div>
 
         <!-- RIGHT COLUMN: Chronological Call & Follow-up History (7 Cols) -->
-        <div class="lg:col-span-7 p-6 space-y-5 overflow-y-auto bg-slate-50/40 dark:bg-slate-900/40 flex flex-col h-full">
+        <div class="lg:col-span-7 p-4 sm:p-6 space-y-5 lg:overflow-y-auto bg-slate-50/40 dark:bg-slate-900/40 flex flex-col lg:h-full">
           <!-- Primary Lead Notes Banner -->
           <div v-if="lead.notes && lead.notes.trim()" class="p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 shadow-sm flex items-start gap-3">
             <div class="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center flex-shrink-0 text-amber-600 dark:text-amber-400">

@@ -3,6 +3,7 @@ import { ref, computed, onUnmounted, watch } from 'vue';
 import { useCRMStore } from '@/stores/crmStore';
 import { CallOutcome } from '@/types/crm';
 import { getTodayString, getCurrentTimeString } from '@/utils/dateUtils';
+import { sanitizePhoneForTel } from '@/utils/phoneUtils';
 import {
   PhoneCall,
   Play,
@@ -165,7 +166,7 @@ onUnmounted(() => {
               <span class="font-bold text-white">{{ lead.name }}</span>
               <span>•</span>
               <span>{{ lead.companyName }}</span>
-              <a :href="'tel:' + lead.phoneNumber" class="text-indigo-300 underline font-mono ml-2 hover:text-white">
+              <a :href="'tel:' + sanitizePhoneForTel(lead.phoneNumber)" class="text-indigo-300 underline font-mono ml-2 hover:text-white">
                 {{ lead.phoneNumber }}
               </a>
             </p>
@@ -194,7 +195,7 @@ onUnmounted(() => {
 
           <div class="flex items-center gap-2 flex-wrap">
             <a
-              :href="'tel:' + lead.phoneNumber"
+              :href="'tel:' + sanitizePhoneForTel(lead.phoneNumber)"
               class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold text-white flex items-center gap-1.5 transition-all shadow-md shadow-indigo-600/20 text-xs"
             >
               <PhoneCall class="w-3.5 h-3.5" />

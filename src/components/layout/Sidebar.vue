@@ -86,7 +86,7 @@ const queuesList = computed(() => [
     color: 'text-yellow-600 bg-yellow-500/10 dark:bg-yellow-500/20 border-yellow-500/20'
   },
   {
-    id: 'missing_rules',
+    id: 'not_qualified',
     label: 'Not Qualified',
     icon: ShieldAlert,
     count: store.queueNotQualified.length,
@@ -293,7 +293,7 @@ const queuesList = computed(() => [
       <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
         <span>Active Pipeline</span>
         <span class="font-bold text-slate-900 dark:text-slate-100">
-          ${{ store.leads.reduce((acc, l) => acc + (l.dealValue || 0), 0).toLocaleString() }}
+          Rs. {{ store.activePipelineValue.toLocaleString() }}
         </span>
       </div>
     </div>

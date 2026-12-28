@@ -291,6 +291,34 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Helper to normalize phone numbers for duplicate detection (handles spaces, punctuation, leading apostrophes, and 03xx <-> 923xx)
+const PLACEHOLDER_EMAILS = new Set(['xyz@gmail.com', 'test@gmail.com', 'na@gmail.com', 'none@gmail.com', 'noemail@gmail.com']);
+
+function sanitizePhone(phone) {
+  if (!phone) return '';
+  return String(phone).trim().replace(/^'+/, '').trim();
+}
+
+function normalizePhoneForCompare(phone) {
+  if (!phone) return '';
+  let digits = String(phone).replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('03')) {
+    digits = '92' + digits.slice(1);
+  } else if (digits.length === 10 && digits.startsWith('3')) {
+    digits = '92' + digits;
+  }
+  return digits;
+}
+
+function parseLeadTimestamp(lead) {
+  if (!lead) return 0;
+  const raw = lead.createdAt || lead.dateLeadAdded || '';
+  const ts = Date.parse(raw);
+  return Number.isNaN(ts) ? 0 : ts;
+}
+
 // Helper to build flexible MongoDB filter for id or _id
 function getLeadFilter(idParam) {
   if (!idParam) return null;
@@ -307,7 +335,7 @@ app.get('/api/leads', async (req, res) => {
   try {
     await connectDB();
     if (mongoose.connection.readyState === 1) {
-      const leads = await LeadModel.find().sort({ createdAt: -1 }).lean();
+      const leads = await LeadModel.find().lean();
       memoryLeads = leads
         .filter(l => l && (l.name || '').trim().length > 0) // Filter out corrupt nameless entries
         .map(l => {
@@ -315,19 +343,32 @@ app.get('/api/leads', async (req, res) => {
           if (!plain.id && plain._id) {
             plain.id = plain._id.toString();
           }
+          if (plain.phoneNumber) plain.phoneNumber = sanitizePhone(plain.phoneNumber);
+          if (plain.whatsAppNumber) plain.whatsAppNumber = sanitizePhone(plain.whatsAppNumber);
+          if (plain.lastContactedBy && plain.lastContactedBy.toLowerCase().includes('laiba')) {
+            plain.lastContactedBy = 'Laiba Khan';
+          }
+          if (!plain.city && plain.projectLocation) {
+            plain.city = plain.projectLocation;
+          }
           return plain;
-        });
+        })
+        .sort((a, b) => parseLeadTimestamp(b) - parseLeadTimestamp(a));
       return res.json(memoryLeads);
     }
     // Fallback if connecting
-    return res.json(memoryLeads.filter(l => l && (l.name || '').trim().length > 0));
+    return res.json(
+      memoryLeads
+        .filter(l => l && (l.name || '').trim().length > 0)
+        .sort((a, b) => parseLeadTimestamp(b) - parseLeadTimestamp(a))
+    );
   } catch (error) {
     console.error('Error fetching leads:', error.message);
     return res.json(memoryLeads.filter(l => l && (l.name || '').trim().length > 0));
   }
 });
 
-// POST create lead (strictly awaits DB, validates name & enforces SuperAdmin permission)
+// POST create lead (strictly awaits DB, validates name, prevents duplicates & enforces SuperAdmin permission)
 app.post('/api/leads', async (req, res) => {
   try {
     const requesterRole = (req.headers['x-user-role'] || req.body.creatorRole || req.body.userRole || '').toString().trim();
@@ -336,12 +377,19 @@ app.post('/api/leads', async (req, res) => {
     }
 
     const leadData = toPlainObject(req.body);
+    const allowDuplicate = Boolean(leadData.allowDuplicate);
+    delete leadData.allowDuplicate;
 
     // Strict validation: Require name!
     if (!leadData.name || !leadData.name.trim()) {
       return res.status(400).json({ error: 'Lead / Contact Name is required' });
     }
     leadData.name = leadData.name.trim();
+    if (leadData.phoneNumber) leadData.phoneNumber = sanitizePhone(leadData.phoneNumber);
+    if (leadData.whatsAppNumber) leadData.whatsAppNumber = sanitizePhone(leadData.whatsAppNumber);
+    if (leadData.projectLocation && !leadData.city) {
+      leadData.city = leadData.projectLocation.trim();
+    }
 
     if (!leadData.id) {
       leadData.id = 'lead-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
@@ -364,6 +412,50 @@ app.post('/api/leads', async (req, res) => {
 
     await connectDB();
     if (mongoose.connection.readyState === 1) {
+      // Duplicate prevention check (normalized phone, WhatsApp, or non-placeholder email)
+      if (!allowDuplicate) {
+        const incomingPhoneNorm = normalizePhoneForCompare(leadData.phoneNumber);
+        const incomingWaNorm = normalizePhoneForCompare(leadData.whatsAppNumber);
+        const incomingEmail = (leadData.email || '').trim().toLowerCase();
+        const checkEmail = incomingEmail && incomingEmail.includes('@') && !PLACEHOLDER_EMAILS.has(incomingEmail);
+
+        if (incomingPhoneNorm || incomingWaNorm || checkEmail) {
+          const existingLeads = await LeadModel.find({}, { id: 1, name: 1, companyName: 1, phoneNumber: 1, whatsAppNumber: 1, email: 1, stage: 1 }).lean();
+          const duplicate = existingLeads.find(existing => {
+            if (!existing || existing.id === leadData.id) return false;
+            const exPhoneNorm = normalizePhoneForCompare(existing.phoneNumber);
+            const exWaNorm = normalizePhoneForCompare(existing.whatsAppNumber);
+            const exEmail = (existing.email || '').trim().toLowerCase();
+
+            if (incomingPhoneNorm && (incomingPhoneNorm === exPhoneNorm || incomingPhoneNorm === exWaNorm)) {
+              return true;
+            }
+            if (incomingWaNorm && (incomingWaNorm === exPhoneNorm || incomingWaNorm === exWaNorm)) {
+              return true;
+            }
+            if (checkEmail && exEmail && incomingEmail === exEmail) {
+              return true;
+            }
+            return false;
+          });
+
+          if (duplicate) {
+            return res.status(409).json({
+              error: `Duplicate lead detected: "${duplicate.name}" (${duplicate.phoneNumber || duplicate.email}) already exists in the CRM.`,
+              code: 'DUPLICATE_LEAD',
+              duplicateLead: {
+                id: duplicate.id || (duplicate._id ? duplicate._id.toString() : ''),
+                name: duplicate.name,
+                companyName: duplicate.companyName || '',
+                phoneNumber: duplicate.phoneNumber || '',
+                email: duplicate.email || '',
+                stage: duplicate.stage || ''
+              }
+            });
+          }
+        }
+      }
+
       const newLead = await LeadModel.findOneAndUpdate(
         { id: leadData.id },
         { $set: leadData },
@@ -398,6 +490,11 @@ app.put('/api/leads/:id', async (req, res) => {
     const updates = toPlainObject(req.body);
     delete updates.id; // Protect primary id from mutation
     delete updates._id; // Protect MongoDB _id
+    if (updates.phoneNumber !== undefined) updates.phoneNumber = sanitizePhone(updates.phoneNumber);
+    if (updates.whatsAppNumber !== undefined) updates.whatsAppNumber = sanitizePhone(updates.whatsAppNumber);
+    if (updates.projectLocation !== undefined && updates.city === undefined) {
+      updates.city = String(updates.projectLocation).trim();
+    }
     updates.updatedAt = new Date().toISOString();
 
     if (updates.assignedSalesperson) {

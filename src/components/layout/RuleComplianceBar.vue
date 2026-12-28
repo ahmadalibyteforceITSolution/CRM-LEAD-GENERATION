@@ -43,6 +43,10 @@ function toggleRuleFilter() {
     <!-- Right: Health Progress & Action Button -->
     <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0 ml-auto">
       <!-- Health meter -->
+      <div v-if="store.isLoading && !store.hasLoadedOnce" class="flex items-center gap-1.5 bg-slate-800/80 px-2.5 py-0.5 rounded-full border border-slate-700 text-[10px] sm:text-xs text-slate-300 font-semibold">
+        <span>Syncing...</span>
+      </div>
+      <template v-else>
       <div class="flex items-center gap-1.5 bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-700 text-[10px] sm:text-xs">
         <div class="w-12 sm:w-20 h-1.5 sm:h-2 bg-slate-700 rounded-full overflow-hidden flex">
           <div
@@ -76,6 +80,7 @@ function toggleRuleFilter() {
         <span class="hidden sm:inline">100% Complete</span>
         <span class="sm:hidden">100%</span>
       </div>
+      </template>
     </div>
   </div>
 </template>

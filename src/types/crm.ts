@@ -196,4 +196,5 @@ export type SmartQueueFilter =
   | 'no_response'
   | 'hot_leads'
   | 'proposals_pending'
+  | 'not_qualified'
   | 'missing_rules';

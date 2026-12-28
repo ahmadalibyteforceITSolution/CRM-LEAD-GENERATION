@@ -73,8 +73,9 @@ const filteredLeads = computed(() => {
 // Top Metrics
 const totalLeads = computed(() => filteredLeads.value.length);
 const wonLeads = computed(() => filteredLeads.value.filter(l => l.stage === 'Won / Closed'));
+const activePipelineLeads = computed(() => filteredLeads.value.filter(l => l.stage !== 'Won / Closed' && l.stage !== 'Lost'));
 const wonValue = computed(() => wonLeads.value.reduce((acc, l) => acc + (l.dealValue || 0), 0));
-const totalPipelineValue = computed(() => filteredLeads.value.reduce((acc, l) => acc + (l.dealValue || 0), 0));
+const totalPipelineValue = computed(() => activePipelineLeads.value.reduce((acc, l) => acc + (l.dealValue || 0), 0));
 const winRate = computed(() => totalLeads.value ? Math.round((wonLeads.value.length / totalLeads.value) * 100) : 0);
 const avgDealValue = computed(() => wonLeads.value.length ? Math.round(wonValue.value / wonLeads.value.length) : 0);
 
@@ -134,7 +135,7 @@ const pipelineChartData = computed(() => {
     labels,
     datasets: [
       {
-        label: isCount ? 'Lead Count' : 'Deal Value ($)',
+        label: isCount ? 'Lead Count' : 'Deal Value (Rs.)',
         data,
         backgroundColor: backgroundColors,
         borderColor: borderColors,
@@ -162,7 +163,7 @@ const pipelineChartOptions = computed(() => ({
       callbacks: {
         label: function (context: any) {
           if (pipelineMetricType.value === 'value') {
-            return ` Pipeline Value: $${Number(context.raw).toLocaleString()}`;
+            return ` Pipeline Value: Rs. ${Number(context.raw).toLocaleString()}`;
           }
           return ` Lead Count: ${context.raw} leads`;
         }
@@ -190,7 +191,7 @@ const pipelineChartOptions = computed(() => ({
         stepSize: pipelineMetricType.value === 'value' ? undefined : 1,
         callback: function (val: any) {
           if (pipelineMetricType.value === 'value') {
-            return `$${val.toLocaleString()}`;
+            return `Rs. ${val.toLocaleString()}`;
           }
           return Math.floor(val) === val ? val : '';
         }
@@ -281,7 +282,7 @@ const sourceChartOptions = computed(() => ({
           const index = context.dataIndex;
           const stat = sourceStats.value[index];
           if (!stat) return '';
-          return ` ${stat.source}: ${stat.count} leads (${stat.percent}%) - $${stat.value.toLocaleString()}`;
+          return ` ${stat.source}: ${stat.count} leads (${stat.percent}%) - Rs. ${stat.value.toLocaleString()}`;
         }
       }
     }
@@ -591,17 +592,17 @@ const repComparisonChartOptions = computed(() => ({
 
     <!-- Top Key Metrics Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <!-- Total Pipeline Value -->
+      <!-- Active Pipeline Value -->
       <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
         <div>
-          <div class="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Pipeline</div>
+          <div class="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider">Active Pipeline</div>
           <div class="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
-            ${{ totalPipelineValue.toLocaleString() }}
+            Rs. {{ totalPipelineValue.toLocaleString() }}
           </div>
-          <div class="text-[10px] text-slate-500 font-medium mt-0.5">{{ totalLeads }} leads under management</div>
+          <div class="text-[10px] text-slate-500 font-medium mt-0.5">{{ activePipelineLeads.length }} active of {{ totalLeads }} leads</div>
         </div>
-        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 flex items-center justify-center flex-shrink-0">
-          <DollarSign class="w-5 h-5 sm:w-6 sm:h-6" />
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 flex items-center justify-center flex-shrink-0 font-extrabold text-sm">
+          Rs.
         </div>
       </div>
 
@@ -610,7 +611,7 @@ const repComparisonChartOptions = computed(() => ({
         <div>
           <div class="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider">Won Deals Revenue</div>
           <div class="text-lg sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">
-            ${{ wonValue.toLocaleString() }}
+            Rs. {{ wonValue.toLocaleString() }}
           </div>
           <div class="text-[10px] text-slate-500 font-medium mt-0.5">{{ wonLeads.length }} won ({{ winRate }}% Win Rate)</div>
         </div>
@@ -683,7 +684,7 @@ const repComparisonChartOptions = computed(() => ({
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
               ]"
             >
-              Deal Value ($)
+              Deal Value (Rs.)
             </button>
           </div>
         </div>
@@ -827,7 +828,7 @@ const repComparisonChartOptions = computed(() => ({
                 </span>
               </td>
               <td class="py-3 px-3 text-right font-mono font-extrabold text-emerald-600 dark:text-emerald-400 text-sm">
-                ${{ rep.revenue.toLocaleString() }}
+                Rs. {{ rep.revenue.toLocaleString() }}
               </td>
             </tr>
           </tbody>

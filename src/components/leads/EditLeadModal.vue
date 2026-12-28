@@ -70,7 +70,7 @@ const stage = ref<PipelineStage>('New Lead');
 const priority = ref<LeadPriority>('Warm');
 const notQualifiedReason = ref('');
 const assignedSalesperson = ref('Laiba Khan');
-const territory = ref('North America');
+const territory = ref('Pakistan');
 const notes = ref('');
 const nextAction = ref('');
 const nextFollowUpDate = ref(getTodayString());
@@ -117,7 +117,7 @@ watch(
       priority.value = l.priority || 'Warm';
       notQualifiedReason.value = l.notQualifiedReason || '';
       assignedSalesperson.value = (l.assignedSalesperson && l.assignedSalesperson.toLowerCase() !== 'superadmin') ? l.assignedSalesperson : 'Laiba Khan';
-      territory.value = l.territory || 'North America';
+      territory.value = l.territory || l.projectLocation || l.city || 'Pakistan';
       notes.value = l.notes || '';
       nextAction.value = l.nextAction || '';
       nextFollowUpDate.value = l.nextFollowUpDate || getTodayString();
@@ -469,7 +469,8 @@ async function handleSaveLead() {
                 <option value="Residential">Residential</option>
                 <option value="Commercial">Commercial</option>
                 <option value="Office">Office</option>
-                <option value="Saloon">Saloon</option>
+                <option value="Salon">Salon</option>
+                <option v-if="projectType === 'Saloon'" value="Saloon">Salon (Saloon)</option>
                 <option value="Restaurant">Restaurant</option>
                 <option value="Home">Home</option>
                 <option value="Other">Other</option>
@@ -509,12 +510,12 @@ async function handleSaveLead() {
                 Deal Value (PKR / Rs.) <span class="text-rose-500">*</span>
               </label>
               <div class="relative">
-                <DollarSign class="w-3.5 h-3.5 text-emerald-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <span class="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 absolute left-3 top-1/2 -translate-y-1/2 select-none">Rs.</span>
                 <input
                   v-model.number="dealValue"
                   type="number"
                   placeholder="e.g. 1500000"
-                  class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-900 dark:text-white font-mono font-medium focus:ring-2 focus:ring-amber-500/30"
+                  class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white font-mono font-medium focus:ring-2 focus:ring-amber-500/30"
                 />
               </div>
             </div>

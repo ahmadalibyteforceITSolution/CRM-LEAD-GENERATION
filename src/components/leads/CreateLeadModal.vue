@@ -63,7 +63,7 @@ const stage = ref<PipelineStage>('New Lead');
 const priority = ref<LeadPriority>('Warm');
 const notQualifiedReason = ref('');
 const assignedSalesperson = ref('Laiba Khan');
-const territory = ref('North America');
+const territory = ref('');
 const notes = ref('');
 const nextAction = ref('First Cold Call & WhatsApp Outreach');
 const nextFollowUpDate = ref(getTodayString());
@@ -115,6 +115,46 @@ const assignableSalespersons = computed(() => {
   return store.salespersons.filter(sp => sp.role !== 'SuperAdmin' && sp.name.toLowerCase() !== 'superadmin');
 });
 
+const duplicateMatch = computed(() => {
+  return store.findDuplicateLead(phoneNumber.value, whatsAppNumber.value, email.value);
+});
+
+function resetForm() {
+  name.value = '';
+  companyName.value = '';
+  phoneNumber.value = '';
+  whatsAppNumber.value = '';
+  email.value = '';
+  city.value = '';
+  fullAddress.value = '';
+  territory.value = '';
+  notes.value = '';
+  notQualifiedReason.value = '';
+  projectType.value = 'Residential';
+  budgetValueIndex.value = 1;
+  areaValueIndex.value = 1;
+  timelineValueIndex.value = 0;
+  projectLocation.value = '';
+  nextAction.value = 'First Cold Call & WhatsApp Outreach';
+  nextFollowUpDate.value = getTodayString();
+  nextFollowUpTime.value = '14:00';
+  touched.value = false;
+  showValidationPopup.value = false;
+  missingFieldNames.value = [];
+}
+
+function closeCreateModal() {
+  resetForm();
+  store.isCreateLeadModalOpen = false;
+}
+
+function openExistingDuplicate() {
+  if (!duplicateMatch.value) return;
+  const dupId = duplicateMatch.value.id;
+  closeCreateModal();
+  store.openLeadDetail(dupId);
+}
+
 function validateFields(): boolean {
   touched.value = true;
   const missing: string[] = [];
@@ -162,6 +202,15 @@ async function handleCreateLead() {
     return;
   }
 
+  // Block duplicate phone, WhatsApp, or email before submitting
+  if (duplicateMatch.value) {
+    missingFieldNames.value = [
+      `Duplicate lead already exists: "${duplicateMatch.value.name}" (${duplicateMatch.value.phoneNumber || duplicateMatch.value.email}). Please update the existing record instead.`
+    ];
+    showValidationPopup.value = true;
+    return;
+  }
+
   // Never assign to SuperAdmin! Leads belong to sales representatives like Laiba Khan
   let finalRep = (assignedSalesperson.value || '').trim();
   if (!finalRep || finalRep.toLowerCase() === 'superadmin') {
@@ -171,6 +220,7 @@ async function handleCreateLead() {
   }
 
   const selectedBudget = budgetRange.value;
+  const derivedTerritory = territory.value.trim() || projectLocation.value.trim() || 'Pakistan';
   isSubmitting.value = true;
   try {
     await store.addLead({
@@ -189,7 +239,7 @@ async function handleCreateLead() {
       priority: priority.value,
       notQualifiedReason: notQualifiedReason.value.trim(),
       assignedSalesperson: finalRep,
-      territory: territory.value,
+      territory: derivedTerritory,
       notes: notes.value.trim(),
       nextAction: nextAction.value.trim(),
       nextFollowUpDate: nextFollowUpDate.value,
@@ -203,24 +253,7 @@ async function handleCreateLead() {
     });
 
     // Reset
-    name.value = '';
-    companyName.value = '';
-    phoneNumber.value = '';
-    whatsAppNumber.value = '';
-    email.value = '';
-    city.value = '';
-    notes.value = '';
-    notQualifiedReason.value = '';
-    projectType.value = 'Residential';
-    budgetValueIndex.value = 1;
-    areaValueIndex.value = 1;
-    timelineValueIndex.value = 0;
-    projectLocation.value = '';
-    nextAction.value = 'First Cold Call & WhatsApp Outreach';
-    nextFollowUpDate.value = getTodayString();
-    nextFollowUpTime.value = '14:00';
-    touched.value = false;
-    showValidationPopup.value = false;
+    resetForm();
     store.isCreateLeadModalOpen = false;
   } catch (err: any) {
     missingFieldNames.value = [err.message || 'Database connection unavailable. Unable to persist lead.'];
@@ -311,7 +344,8 @@ watch(() => store.isCreateLeadModalOpen, (isOpen) => {
         </div>
 
         <button
-          @click="store.isCreateLeadModalOpen = false"
+          type="button"
+          @click="closeCreateModal"
           class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
         >
           <X class="w-5 h-5" />
@@ -320,6 +354,29 @@ watch(() => store.isCreateLeadModalOpen, (isOpen) => {
 
       <!-- Form Body (Scrollable) -->
       <form @submit.prevent="handleCreateLead" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-xs">
+        <!-- Live Duplicate Lead Warning Banner -->
+        <div
+          v-if="duplicateMatch"
+          class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border-2 border-rose-400 dark:border-rose-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+        >
+          <div class="flex items-start gap-2.5 text-rose-700 dark:text-rose-300">
+            <AlertCircle class="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <div class="font-bold text-xs">Duplicate Lead Detected</div>
+              <div class="text-[11px] font-medium">
+                Matches existing lead <strong>{{ duplicateMatch.name }}</strong>
+                ({{ duplicateMatch.phoneNumber || duplicateMatch.email }} • {{ duplicateMatch.stage }}).
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            @click="openExistingDuplicate"
+            class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] flex-shrink-0 transition-colors"
+          >
+            Open Existing Lead
+          </button>
+        </div>
         
         <!-- Contact & Business Core -->
         <div class="space-y-3">
@@ -433,7 +490,7 @@ watch(() => store.isCreateLeadModalOpen, (isOpen) => {
                 <option value="Residential">Residential</option>
                 <option value="Commercial">Commercial</option>
                 <option value="Office">Office</option>
-                <option value="Saloon">Saloon</option>
+                <option value="Salon">Salon</option>
                 <option value="Restaurant">Restaurant</option>
                 <option value="Home">Home</option>
                 <option value="Other">Other</option>
@@ -483,21 +540,23 @@ watch(() => store.isCreateLeadModalOpen, (isOpen) => {
             <div class="space-y-1.5 p-3.5 bg-slate-50/50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800/60">
               <div class="flex items-center justify-between text-xs font-bold">
                 <span class="text-slate-500">Budget Range</span>
-                <span class="text-indigo-600 dark:text-indigo-400 font-extrabold">{{ budgetRange }}</span>
+                <span class="text-indigo-600 dark:text-indigo-400 font-extrabold">{{ budgetRange }} (Rs. {{ getNumericDealValue(budgetRange).toLocaleString() }})</span>
               </div>
               <input
                 type="range"
                 min="0"
                 max="3"
                 step="1"
-                v-model.number="budgetValueIndex"
+                :value="budgetValueIndex"
+                @input="budgetValueIndex = Number(($event.target as HTMLInputElement).value)"
+                @change="budgetValueIndex = Number(($event.target as HTMLInputElement).value)"
                 class="w-full h-2 accent-indigo-600 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer"
               />
               <div class="flex justify-between text-[9px] text-slate-400 dark:text-slate-500 font-extrabold px-0.5">
-                <span>0.5m</span>
-                <span>1m</span>
-                <span>2m</span>
-                <span>3m-4m</span>
+                <button type="button" @click="budgetValueIndex = 0" :class="budgetValueIndex === 0 ? 'text-indigo-600 underline' : 'hover:text-indigo-500'">0.5-1m</button>
+                <button type="button" @click="budgetValueIndex = 1" :class="budgetValueIndex === 1 ? 'text-indigo-600 underline' : 'hover:text-indigo-500'">1m-2m</button>
+                <button type="button" @click="budgetValueIndex = 2" :class="budgetValueIndex === 2 ? 'text-indigo-600 underline' : 'hover:text-indigo-500'">2m-3m</button>
+                <button type="button" @click="budgetValueIndex = 3" :class="budgetValueIndex === 3 ? 'text-indigo-600 underline' : 'hover:text-indigo-500'">3m-4m</button>
               </div>
             </div>
 
@@ -689,7 +748,7 @@ watch(() => store.isCreateLeadModalOpen, (isOpen) => {
         <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3 flex-shrink-0">
           <button
             type="button"
-            @click="store.isCreateLeadModalOpen = false"
+            @click="closeCreateModal"
             class="px-4 py-2.5 rounded-xl font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition-colors"
           >
             Cancel

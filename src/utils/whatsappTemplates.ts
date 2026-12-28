@@ -54,8 +54,16 @@ export function fillWhatsAppTemplate(templateText: string, lead: { name: string;
 }
 
 export function generateWhatsAppLink(phoneNumber: string, message: string): string {
-  // Clean phone number: remove spaces, plus, hyphens, parenthesis
-  const cleanPhone = phoneNumber.replace(/[^0-9]/g, '');
+  // Clean phone number: strip leading apostrophe, spaces, plus, hyphens, parentheses
+  let cleanPhone = String(phoneNumber || '').replace(/[^0-9]/g, '');
+  if (cleanPhone.startsWith('00')) {
+    cleanPhone = cleanPhone.slice(2);
+  }
+  if (cleanPhone.length === 11 && cleanPhone.startsWith('03')) {
+    cleanPhone = '92' + cleanPhone.slice(1);
+  } else if (cleanPhone.length === 10 && cleanPhone.startsWith('3')) {
+    cleanPhone = '92' + cleanPhone;
+  }
   const encodedText = encodeURIComponent(message);
   return `https://wa.me/${cleanPhone}?text=${encodedText}`;
 }

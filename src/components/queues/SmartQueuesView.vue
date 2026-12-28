@@ -33,7 +33,7 @@ const queueTabs = [
   { id: 'proposals_pending', label: 'Proposals Requiring Follow-Up', icon: FileText, color: 'text-purple-500', badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300' },
   { id: 'not_contacted', label: 'Leads Not Contacted', icon: UserX, color: 'text-slate-500', badgeColor: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300' },
   { id: 'no_response', label: 'Leads With No Response', icon: PhoneOff, color: 'text-yellow-600', badgeColor: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300' },
-  { id: 'missing_rules', label: 'Not Qualified', icon: ShieldAlert, color: 'text-red-500', badgeColor: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300' }
+  { id: 'not_qualified', label: 'Not Qualified', icon: ShieldAlert, color: 'text-red-500', badgeColor: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300' }
 ];
 
 function getQueueCount(id: string): number {
@@ -45,7 +45,8 @@ function getQueueCount(id: string): number {
     case 'proposals_pending': return store.queueProposalsRequiringFollowUp.length;
     case 'not_contacted': return store.queueNotContacted.length;
     case 'no_response': return store.queueNoResponse.length;
-    case 'missing_rules': return store.queueNotQualified.length;
+    case 'not_qualified': return store.queueNotQualified.length;
+    case 'missing_rules': return store.nonCompliantLeads.length;
     default: return 0;
   }
 }
@@ -59,7 +60,8 @@ const activeQueueLeads = computed(() => {
     case 'proposals_pending': return store.queueProposalsRequiringFollowUp;
     case 'not_contacted': return store.queueNotContacted;
     case 'no_response': return store.queueNoResponse;
-    case 'missing_rules': return store.queueNotQualified;
+    case 'not_qualified': return store.queueNotQualified;
+    case 'missing_rules': return store.nonCompliantLeads;
     default: return store.filteredLeads;
   }
 });
@@ -151,9 +153,9 @@ const activeQueueLeads = computed(() => {
                 v-if="lead.nextFollowUpDate"
                 :class="[
                   'flex items-center gap-1 font-bold px-2 py-0.5 rounded-lg text-[11px] flex-shrink-0',
-                  isFollowUpOverdue(lead.nextFollowUpDate, lead.nextFollowUpTime)
+                  lead.stage !== 'Won / Closed' && lead.stage !== 'Lost' && isFollowUpOverdue(lead.nextFollowUpDate, lead.nextFollowUpTime)
                     ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
-                    : isFollowUpDueToday(lead.nextFollowUpDate)
+                    : lead.stage !== 'Won / Closed' && lead.stage !== 'Lost' && isFollowUpDueToday(lead.nextFollowUpDate)
                     ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
                     : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                 ]"

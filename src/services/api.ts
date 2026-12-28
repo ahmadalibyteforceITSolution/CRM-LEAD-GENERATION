@@ -59,7 +59,7 @@ export const apiService = {
     }
   },
 
-  async saveLead(lead: Lead, userRole = 'SuperAdmin'): Promise<{ success: boolean; error?: string }> {
+  async saveLead(lead: Lead, userRole = 'SuperAdmin'): Promise<{ success: boolean; error?: string; code?: string; duplicateLead?: Partial<Lead> }> {
     try {
       const res = await fetch(`${API_BASE}/leads`, {
         method: 'POST',
@@ -73,7 +73,7 @@ export const apiService = {
         const data = await res.json().catch(() => ({}));
         const err = data.error || `Server responded with HTTP ${res.status}`;
         console.error('Failed to save lead to database:', err);
-        return { success: false, error: err };
+        return { success: false, error: err, code: data.code, duplicateLead: data.duplicateLead };
       }
       return { success: true };
     } catch (err: any) {

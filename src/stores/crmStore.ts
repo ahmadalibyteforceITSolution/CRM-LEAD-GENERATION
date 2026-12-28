@@ -15,6 +15,7 @@ import {
 } from '../types/crm';
 import { INITIAL_SALESPERSONS } from '../data/seedData';
 import { isFollowUpDueToday, isFollowUpOverdue, isFollowUpUpcoming, formatDate } from '../utils/dateUtils';
+import { sanitizePhoneForDisplay, phoneMatchesQuery, normalizePhoneForCompare, isCheckableEmail } from '../utils/phoneUtils';
 import { apiService } from '../services/api';
 import confetti from 'canvas-confetti';
 
@@ -77,6 +78,15 @@ export const useCRMStore = defineStore('crm', () => {
       base.id = typeof base._id === 'string' ? base._id : base._id.toString();
     }
 
+    // Sanitize phone numbers (strip Excel leading apostrophes)
+    if (base.phoneNumber) base.phoneNumber = sanitizePhoneForDisplay(base.phoneNumber);
+    if (base.whatsAppNumber) base.whatsAppNumber = sanitizePhoneForDisplay(base.whatsAppNumber);
+
+    // Sync city from projectLocation if city is empty
+    if ((!base.city || !base.city.trim()) && base.projectLocation && base.projectLocation.trim()) {
+      base.city = base.projectLocation.trim();
+    }
+
     // Normalize salesperson name - NEVER assign SuperAdmin to leads!
     let rep = (base.assignedSalesperson || '').trim();
     if (!rep || rep.toLowerCase() === 'superadmin' || rep.toLowerCase().includes('laiba') || rep.toLowerCase() === 'unassigned') {
@@ -89,6 +99,9 @@ export const useCRMStore = defineStore('crm', () => {
     if (!base.nextFollowUpOwner || base.nextFollowUpOwner.toLowerCase() === 'superadmin' || base.nextFollowUpOwner.toLowerCase().includes('laiba')) {
       base.nextFollowUpOwner = rep;
     }
+    if (base.lastContactedBy && base.lastContactedBy.toLowerCase().includes('laiba')) {
+      base.lastContactedBy = 'Laiba Khan';
+    }
 
     return base as Lead;
   }
@@ -98,6 +111,8 @@ export const useCRMStore = defineStore('crm', () => {
   const activities = ref<ActivityHistoryItem[]>([]);
   const isDbConnected = ref<boolean>(true);
   const isLoading = ref<boolean>(false);
+  const hasLoadedOnce = ref<boolean>(false);
+  let activeFetchPromise: Promise<void> | null = null;
 
   // Helper to ensure a user is in salespersons list and synced
   function ensureSalespersonInList(user: { id?: string; name: string; email?: string; role?: string; avatar?: string }) {
@@ -207,7 +222,7 @@ export const useCRMStore = defineStore('crm', () => {
       const res = await apiService.login(email, pass);
       if (res.success && res.user) {
         currentUser.value = res.user;
-        currentSalesperson.value = res.user.name;
+        currentSalesperson.value = res.user.role === 'SuperAdmin' ? (salespersons.value[0]?.name || 'Laiba Khan') : (res.user.name || 'Laiba Khan');
         ensureSalespersonInList(res.user);
         try {
           sessionStorage.setItem('nexleads_auth_user', JSON.stringify(res.user));
@@ -234,7 +249,7 @@ export const useCRMStore = defineStore('crm', () => {
       const res = await apiService.register(data);
       if (res.success && res.user) {
         currentUser.value = res.user;
-        currentSalesperson.value = res.user.name;
+        currentSalesperson.value = res.user.role === 'SuperAdmin' ? (salespersons.value[0]?.name || 'Laiba Khan') : (res.user.name || 'Laiba Khan');
         ensureSalespersonInList(res.user);
         try {
           sessionStorage.setItem('nexleads_auth_user', JSON.stringify(res.user));
@@ -297,7 +312,13 @@ export const useCRMStore = defineStore('crm', () => {
       return;
     }
 
+    // Deduplicate concurrent initial fetches on mount
+    if (activeFetchPromise) {
+      return activeFetchPromise;
+    }
+
     isLoading.value = true;
+    activeFetchPromise = (async () => {
     try {
       const [dbLeads, dbActivities, dbSalespersons] = await Promise.all([
         apiService.fetchLeads(),
@@ -392,7 +413,11 @@ export const useCRMStore = defineStore('crm', () => {
       console.error('Failed to fetch from MongoDB database:', error);
     } finally {
       isLoading.value = false;
+      hasLoadedOnce.value = true;
+      activeFetchPromise = null;
     }
+    })();
+    return activeFetchPromise;
   }
 
   async function initStore() {
@@ -487,7 +512,12 @@ export const useCRMStore = defineStore('crm', () => {
   });
 
   const queueNotContacted = computed(() => {
-    return leads.value.filter(l => l.priority === 'Not Qualified' || l.stage === 'New Lead' || !l.lastContactDate || (l.totalCalls || 0) + (l.totalWhatsApp || 0) === 0);
+    return leads.value.filter(
+      l =>
+        l.stage === 'New Lead' &&
+        (l.totalCalls || 0) === 0 &&
+        (l.totalWhatsApp || 0) === 0
+    );
   });
 
   const queueNoResponse = computed(() => {
@@ -507,7 +537,13 @@ export const useCRMStore = defineStore('crm', () => {
   });
 
   const queueNotQualified = computed(() => {
-    return queueNotContacted.value;
+    return leads.value.filter(l => l.priority === 'Not Qualified');
+  });
+
+  const activePipelineValue = computed(() => {
+    return leads.value
+      .filter(l => l.stage !== 'Won / Closed' && l.stage !== 'Lost')
+      .reduce((acc, l) => acc + (l.dealValue || 0), 0);
   });
 
   const complianceRate = computed(() => {
@@ -516,8 +552,35 @@ export const useCRMStore = defineStore('crm', () => {
     return Math.round((compliantCount / leads.value.length) * 100);
   });
 
+  // Duplicate lead lookup helper (normalized phone, WhatsApp, or non-placeholder email)
+  function findDuplicateLead(phone?: string, whatsApp?: string, email?: string, excludeId?: string): Lead | null {
+    const pNorm = normalizePhoneForCompare(phone);
+    const wNorm = normalizePhoneForCompare(whatsApp);
+    const cleanEmail = isCheckableEmail(email) ? (email || '').trim().toLowerCase() : '';
+
+    if (!pNorm && !wNorm && !cleanEmail) return null;
+
+    return (
+      leads.value.find(existing => {
+        if (excludeId && (existing.id === excludeId || (existing as any)._id === excludeId)) return false;
+        const exPhoneNorm = normalizePhoneForCompare(existing.phoneNumber);
+        const exWaNorm = normalizePhoneForCompare(existing.whatsAppNumber);
+        const exEmail = (existing.email || '').trim().toLowerCase();
+
+        if (pNorm && (pNorm === exPhoneNorm || pNorm === exWaNorm)) return true;
+        if (wNorm && (wNorm === exPhoneNorm || wNorm === exWaNorm)) return true;
+        if (cleanEmail && exEmail && cleanEmail === exEmail) return true;
+        return false;
+      }) || null
+    );
+  }
+
   // Filtered Leads
   const filteredLeads = computed(() => {
+    const fullDateRegex = /^\d{4}-\d{2}-\d{2}$/;
+    const validStart = startDateFilter.value && fullDateRegex.test(startDateFilter.value) ? startDateFilter.value : '';
+    const validEnd = endDateFilter.value && fullDateRegex.test(endDateFilter.value) ? endDateFilter.value : '';
+
     return leads.value.filter(lead => {
       // Respect role-based access: SuperAdmin, Admin, and Sales Operations Manager can see all leads
       if (currentUser.value && currentUser.value.role !== 'SuperAdmin' && currentUser.value.role !== 'Admin' && currentUser.value.role !== 'Sales Operations Manager') {
@@ -533,7 +596,8 @@ export const useCRMStore = defineStore('crm', () => {
       if (activeQueueFilter.value === 'no_response' && !queueNoResponse.value.some(l => l.id === lead.id)) return false;
       if (activeQueueFilter.value === 'hot_leads' && !queueHotLeadsRequiringAction.value.some(l => l.id === lead.id)) return false;
       if (activeQueueFilter.value === 'proposals_pending' && !queueProposalsRequiringFollowUp.value.some(l => l.id === lead.id)) return false;
-      if (activeQueueFilter.value === 'missing_rules' && !queueNotQualified.value.some(l => l.id === lead.id)) return false;
+      if (activeQueueFilter.value === 'not_qualified' && !queueNotQualified.value.some(l => l.id === lead.id)) return false;
+      if (activeQueueFilter.value === 'missing_rules' && !nonCompliantLeads.value.some(l => l.id === lead.id)) return false;
 
       if (selectedStageFilter.value !== 'all' && lead.stage !== selectedStageFilter.value) return false;
       if (selectedPriorityFilter.value !== 'all' && lead.priority !== selectedPriorityFilter.value) return false;
@@ -544,23 +608,23 @@ export const useCRMStore = defineStore('crm', () => {
         if (leadRep !== filterRep) return false;
       }
 
-      // Date range filtering
-      if (startDateFilter.value) {
+      // Date range filtering (only apply when complete YYYY-MM-DD date is entered)
+      if (validStart) {
         const leadDate = lead.dateLeadAdded ? lead.dateLeadAdded.substring(0, 10) : (lead.createdAt ? lead.createdAt.substring(0, 10) : '');
-        if (leadDate && leadDate < startDateFilter.value) return false;
+        if (leadDate && leadDate < validStart) return false;
       }
-      if (endDateFilter.value) {
+      if (validEnd) {
         const leadDate = lead.dateLeadAdded ? lead.dateLeadAdded.substring(0, 10) : (lead.createdAt ? lead.createdAt.substring(0, 10) : '');
-        if (leadDate && leadDate > endDateFilter.value) return false;
+        if (leadDate && leadDate > validEnd) return false;
       }
 
       if (searchQuery.value.trim().length > 0) {
         const q = searchQuery.value.toLowerCase().trim();
         const matchesName = lead.name.toLowerCase().includes(q);
         const matchesCompany = (lead.companyName || '').toLowerCase().includes(q);
-        const matchesPhone = (lead.phoneNumber || '').toLowerCase().includes(q) || (lead.whatsAppNumber || '').toLowerCase().includes(q);
+        const matchesPhone = phoneMatchesQuery(lead.phoneNumber, q) || phoneMatchesQuery(lead.whatsAppNumber, q);
         const matchesEmail = (lead.email || '').toLowerCase().includes(q);
-        const matchesCity = (lead.city || '').toLowerCase().includes(q);
+        const matchesCity = (lead.city || '').toLowerCase().includes(q) || (lead.projectLocation || '').toLowerCase().includes(q);
         const matchesIndustry = (lead.industry || '').toLowerCase().includes(q);
         const matchesService = (lead.serviceRequired || '').toLowerCase().includes(q);
         const matchesNotes = (lead.notes || '').toLowerCase().includes(q);
@@ -585,6 +649,14 @@ export const useCRMStore = defineStore('crm', () => {
     // STRICT ROLE PERMISSION: Only SuperAdmin can add leads!
     if (currentUser.value && currentUser.value.role !== 'SuperAdmin') {
       throw new Error('Permission denied: Only SuperAdmin is authorized to add leads.');
+    }
+
+    // Client-side duplicate guard before hitting backend
+    const existingDuplicate = findDuplicateLead(newLeadData.phoneNumber, newLeadData.whatsAppNumber, newLeadData.email);
+    if (existingDuplicate) {
+      throw new Error(
+        `Duplicate lead detected: "${existingDuplicate.name}" (${existingDuplicate.phoneNumber || existingDuplicate.email}) already exists in the CRM.`
+      );
     }
 
     const today = new Date().toISOString().split('T')[0];
@@ -684,6 +756,15 @@ export const useCRMStore = defineStore('crm', () => {
     const actualId = leads.value[idx].id || id;
     const oldStage = leads.value[idx].stage;
     const finalUpdates = { ...updates };
+    if (finalUpdates.phoneNumber !== undefined) {
+      finalUpdates.phoneNumber = sanitizePhoneForDisplay(finalUpdates.phoneNumber);
+    }
+    if (finalUpdates.whatsAppNumber !== undefined) {
+      finalUpdates.whatsAppNumber = sanitizePhoneForDisplay(finalUpdates.whatsAppNumber);
+    }
+    if (finalUpdates.projectLocation !== undefined && finalUpdates.city === undefined) {
+      finalUpdates.city = finalUpdates.projectLocation.trim();
+    }
     if (finalUpdates.assignedSalesperson) {
       if (!finalUpdates.currentOwner) finalUpdates.currentOwner = finalUpdates.assignedSalesperson;
       if (!finalUpdates.nextFollowUpOwner) finalUpdates.nextFollowUpOwner = finalUpdates.assignedSalesperson;
@@ -1028,6 +1109,7 @@ export const useCRMStore = defineStore('crm', () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function importLeadsFromCSV(parsedRows: any[]) {
@@ -1098,6 +1180,7 @@ export const useCRMStore = defineStore('crm', () => {
     endDateFilter,
     isDbConnected,
     isLoading,
+    hasLoadedOnce,
 
     // Modals
     isCreateLeadModalOpen,
@@ -1123,6 +1206,7 @@ export const useCRMStore = defineStore('crm', () => {
     queueProposalsRequiringFollowUp,
     nonCompliantLeads,
     queueNotQualified,
+    activePipelineValue,
     complianceRate,
     filteredLeads,
 
@@ -1130,6 +1214,7 @@ export const useCRMStore = defineStore('crm', () => {
     initStore,
     fetchAllFromDB,
     checkLeadCompliance,
+    findDuplicateLead,
     addLead,
     updateLead,
     updateLeadStage,
