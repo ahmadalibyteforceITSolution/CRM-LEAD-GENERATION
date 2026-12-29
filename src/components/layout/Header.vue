@@ -14,7 +14,10 @@ import {
   Sparkles,
   LogOut,
   Sun,
-  Moon
+  Moon,
+  Check,
+  Clock,
+  CheckCheck
 } from 'lucide-vue-next';
 import { currentTheme, toggleTheme } from '@/utils/theme';
 
@@ -22,8 +25,39 @@ const store = useCRMStore();
 
 const isUserMenuOpen = ref(false);
 const isBellMenuOpen = ref(false);
+const bellTab = ref<'all' | 'overdue' | 'today'>('all');
+const resolvingIds = ref<Record<string, boolean>>({});
+const isResolvingAll = ref(false);
 const bellContainerRef = ref<HTMLElement | null>(null);
 const userContainerRef = ref<HTMLElement | null>(null);
+
+async function handleResolveNotification(leadId: string) {
+  resolvingIds.value[leadId] = true;
+  try {
+    await store.resolveFollowUpNotification(leadId);
+  } finally {
+    delete resolvingIds.value[leadId];
+  }
+}
+
+async function handleSnoozeNotification(leadId: string) {
+  resolvingIds.value[leadId] = true;
+  try {
+    await store.snoozeFollowUpNotification(leadId, 1);
+  } finally {
+    delete resolvingIds.value[leadId];
+  }
+}
+
+async function handleResolveAllOverdue() {
+  if (isResolvingAll.value || store.queueOverdueFollowUps.length === 0) return;
+  isResolvingAll.value = true;
+  try {
+    await store.resolveAllOverdueNotifications();
+  } finally {
+    isResolvingAll.value = false;
+  }
+}
 
 function toggleBellMenu() {
   isBellMenuOpen.value = !isBellMenuOpen.value;
@@ -210,49 +244,135 @@ function handleRefreshDB() {
           <!-- Dropdown menu -->
           <div
             v-if="isBellMenuOpen"
-            class="absolute right-0 mt-2 w-72 sm:w-80 bg-[#0E0E13] rounded-2xl shadow-2xl border border-white/10 py-3 px-3 z-50 animate-in fade-in slide-in-from-top-2"
+            class="absolute right-0 mt-2 w-80 sm:w-96 bg-[#0E0E13] rounded-2xl shadow-2xl border border-white/10 py-3 px-3 z-50 animate-in fade-in slide-in-from-top-2"
           >
             <div class="flex items-center justify-between pb-2 border-b border-white/[0.08]">
-              <span class="font-bold text-xs text-white uppercase tracking-wider">Follow-Up Reminders</span>
-              <span class="text-[11px] text-zinc-400">{{ urgentRemindersCount }} pending</span>
+              <div>
+                <span class="font-bold text-xs text-white uppercase tracking-wider">Follow-Up Notifications</span>
+                <span class="ml-1.5 text-[11px] text-zinc-400">({{ urgentRemindersCount }} pending)</span>
+              </div>
+              <button
+                v-if="store.queueOverdueFollowUps.length > 0"
+                @click.stop="handleResolveAllOverdue"
+                :disabled="isResolvingAll"
+                class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-950/60 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-700/50 transition-colors disabled:opacity-50"
+                title="Mark all overdue notifications as resolved"
+              >
+                <CheckCheck class="w-3 h-3" />
+                <span>{{ isResolvingAll ? 'Resolving...' : 'Resolve All Overdue' }}</span>
+              </button>
             </div>
 
-            <div class="mt-2 space-y-1.5 max-h-64 overflow-y-auto pr-1">
-              <div
-                v-for="lead in store.queueOverdueFollowUps.slice(0, 3)"
-                :key="'ov-' + lead.id"
-                @click="store.openLeadDetail(lead.id); isBellMenuOpen = false"
-                class="p-2 rounded-xl bg-red-950/40 hover:bg-red-950/70 border border-red-800/60 cursor-pointer transition-colors"
+            <!-- Filter Tabs -->
+            <div class="flex items-center gap-1 mt-2 p-0.5 rounded-lg bg-[#14141C] border border-white/[0.06] text-[11px] font-bold">
+              <button
+                @click.stop="bellTab = 'all'"
+                :class="['flex-1 py-1 rounded-md transition-colors', bellTab === 'all' ? 'bg-red-600 text-white' : 'text-zinc-400 hover:text-white']"
               >
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-bold text-red-300 truncate">{{ lead.name }}</span>
-                  <span class="text-[10px] font-semibold text-red-200 bg-red-600/40 px-1.5 py-0.5 rounded flex-shrink-0">OVERDUE</span>
-                </div>
-                <p class="text-[11px] text-zinc-400 truncate mt-0.5">{{ lead.nextAction }}</p>
-                <div class="text-[10px] text-zinc-500 mt-1">Due: {{ lead.nextFollowUpDate }} {{ lead.nextFollowUpTime }}</div>
-              </div>
+                All ({{ urgentRemindersCount }})
+              </button>
+              <button
+                @click.stop="bellTab = 'overdue'"
+                :class="['flex-1 py-1 rounded-md transition-colors', bellTab === 'overdue' ? 'bg-red-600 text-white' : 'text-zinc-400 hover:text-white']"
+              >
+                Overdue ({{ store.queueOverdueFollowUps.length }})
+              </button>
+              <button
+                @click.stop="bellTab = 'today'"
+                :class="['flex-1 py-1 rounded-md transition-colors', bellTab === 'today' ? 'bg-amber-600 text-white' : 'text-zinc-400 hover:text-white']"
+              >
+                Today ({{ store.queueFollowUpsDueToday.length }})
+              </button>
+            </div>
 
-              <div
-                v-for="lead in store.queueFollowUpsDueToday.slice(0, 3)"
-                :key="'td-' + lead.id"
-                @click="store.openLeadDetail(lead.id); isBellMenuOpen = false"
-                class="p-2 rounded-xl bg-amber-950/35 hover:bg-amber-950/60 border border-amber-700/50 cursor-pointer transition-colors"
-              >
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-bold text-amber-300 truncate">{{ lead.name }}</span>
-                  <span class="text-[10px] font-semibold text-amber-200 bg-amber-600/30 px-1.5 py-0.5 rounded flex-shrink-0">TODAY</span>
+            <div class="mt-2 space-y-1.5 max-h-72 overflow-y-auto pr-1">
+              <!-- Overdue items -->
+              <template v-if="bellTab === 'all' || bellTab === 'overdue'">
+                <div
+                  v-for="lead in store.queueOverdueFollowUps"
+                  :key="'ov-' + lead.id"
+                  class="p-2.5 rounded-xl bg-red-950/40 hover:bg-red-950/60 border border-red-800/60 transition-colors space-y-1.5"
+                >
+                  <div class="flex items-center justify-between gap-2 text-xs cursor-pointer" @click="store.openLeadDetail(lead.id); isBellMenuOpen = false">
+                    <span class="font-bold text-red-300 truncate">{{ lead.name }}</span>
+                    <span class="text-[9px] font-bold text-red-200 bg-red-600/40 px-1.5 py-0.5 rounded flex-shrink-0">OVERDUE</span>
+                  </div>
+                  <p class="text-[11px] text-zinc-400 truncate cursor-pointer" @click="store.openLeadDetail(lead.id); isBellMenuOpen = false">
+                    {{ lead.nextAction || lead.firstFollowUpComment || 'Follow-up required' }}
+                  </p>
+                  <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/[0.06]">
+                    <span class="text-[10px] text-zinc-500">Due: {{ lead.nextFollowUpDate }} {{ lead.nextFollowUpTime }}</span>
+                    <div class="flex items-center gap-1">
+                      <button
+                        @click.stop="handleSnoozeNotification(lead.id)"
+                        :disabled="resolvingIds[lead.id]"
+                        class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#14141C] hover:bg-white/10 text-zinc-300 border border-white/10 text-[10px] font-semibold transition-colors"
+                        title="Reschedule to tomorrow"
+                      >
+                        <Clock class="w-2.5 h-2.5" />
+                        <span>+1d</span>
+                      </button>
+                      <button
+                        @click.stop="handleResolveNotification(lead.id)"
+                        :disabled="resolvingIds[lead.id]"
+                        class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition-colors disabled:opacity-50"
+                        title="Mark notification as resolved"
+                      >
+                        <Check class="w-2.5 h-2.5" />
+                        <span>{{ resolvingIds[lead.id] ? '...' : 'Resolve' }}</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <p class="text-[11px] text-zinc-400 truncate mt-0.5">{{ lead.nextAction }}</p>
-                <div class="text-[10px] text-zinc-500 mt-1">At: {{ lead.nextFollowUpTime }}</div>
-              </div>
+              </template>
+
+              <!-- Due Today items -->
+              <template v-if="bellTab === 'all' || bellTab === 'today'">
+                <div
+                  v-for="lead in store.queueFollowUpsDueToday"
+                  :key="'td-' + lead.id"
+                  class="p-2.5 rounded-xl bg-amber-950/35 hover:bg-amber-950/55 border border-amber-700/50 transition-colors space-y-1.5"
+                >
+                  <div class="flex items-center justify-between gap-2 text-xs cursor-pointer" @click="store.openLeadDetail(lead.id); isBellMenuOpen = false">
+                    <span class="font-bold text-amber-300 truncate">{{ lead.name }}</span>
+                    <span class="text-[9px] font-bold text-amber-200 bg-amber-600/30 px-1.5 py-0.5 rounded flex-shrink-0">TODAY</span>
+                  </div>
+                  <p class="text-[11px] text-zinc-400 truncate cursor-pointer" @click="store.openLeadDetail(lead.id); isBellMenuOpen = false">
+                    {{ lead.nextAction || lead.firstFollowUpComment || 'Follow-up due today' }}
+                  </p>
+                  <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/[0.06]">
+                    <span class="text-[10px] text-zinc-500">At: {{ lead.nextFollowUpTime || 'Today' }}</span>
+                    <div class="flex items-center gap-1">
+                      <button
+                        @click.stop="handleSnoozeNotification(lead.id)"
+                        :disabled="resolvingIds[lead.id]"
+                        class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#14141C] hover:bg-white/10 text-zinc-300 border border-white/10 text-[10px] font-semibold transition-colors"
+                        title="Reschedule to tomorrow"
+                      >
+                        <Clock class="w-2.5 h-2.5" />
+                        <span>+1d</span>
+                      </button>
+                      <button
+                        @click.stop="handleResolveNotification(lead.id)"
+                        :disabled="resolvingIds[lead.id]"
+                        class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition-colors disabled:opacity-50"
+                        title="Mark notification as resolved"
+                      >
+                        <Check class="w-2.5 h-2.5" />
+                        <span>{{ resolvingIds[lead.id] ? '...' : 'Resolve' }}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </template>
 
               <div v-if="urgentRemindersCount === 0" class="text-center py-6 text-xs text-zinc-500">
-                🎉 All follow-up tasks are up to date!
+                🎉 All follow-up notifications are resolved!
               </div>
             </div>
 
             <button
-              @click="store.currentView = 'queues'; store.activeQueueFilter = 'due_today'; isBellMenuOpen = false"
+              @click="store.currentView = 'queues'; store.activeQueueFilter = 'overdue'; isBellMenuOpen = false"
               class="w-full mt-2 py-1.5 text-center text-xs font-semibold text-red-400 hover:text-red-300 hover:underline border-t border-white/[0.08] pt-2"
             >
               View All Smart Queues →

@@ -170,6 +170,16 @@ const activeQueueLeads = computed(() => {
         <!-- Right: Fast Action Buttons -->
         <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 flex-shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.06] w-full sm:w-auto">
           <button
+            v-if="lead.nextFollowUpDate"
+            @click="store.resolveFollowUpNotification(lead.id)"
+            class="px-3 py-1.5 sm:py-2 rounded-xl bg-[#14141C] hover:bg-emerald-600 text-emerald-400 hover:text-white border border-emerald-700/50 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+            title="Mark follow-up notification resolved"
+          >
+            <CheckCircle2 class="w-3.5 h-3.5" />
+            <span>Resolve</span>
+          </button>
+
+          <button
             @click="store.openQuickCall(lead.id)"
             class="px-3 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-red-700/25 active:scale-95 transition-all"
           >

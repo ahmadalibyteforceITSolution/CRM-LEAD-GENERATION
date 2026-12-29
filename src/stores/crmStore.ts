@@ -500,15 +500,21 @@ export const useCRMStore = defineStore('crm', () => {
   });
 
   const queueFollowUpsDueToday = computed(() => {
-    return leads.value.filter(l => l.stage !== 'Won / Closed' && l.stage !== 'Lost' && isFollowUpDueToday(l.nextFollowUpDate));
+    return leads.value.filter(
+      l => l.stage !== 'Won / Closed' && l.stage !== 'Lost' && l.priority !== 'Not Qualified' && isFollowUpDueToday(l.nextFollowUpDate)
+    );
   });
 
   const queueUpcomingFollowUps = computed(() => {
-    return leads.value.filter(l => l.stage !== 'Won / Closed' && l.stage !== 'Lost' && isFollowUpUpcoming(l.nextFollowUpDate));
+    return leads.value.filter(
+      l => l.stage !== 'Won / Closed' && l.stage !== 'Lost' && l.priority !== 'Not Qualified' && isFollowUpUpcoming(l.nextFollowUpDate)
+    );
   });
 
   const queueOverdueFollowUps = computed(() => {
-    return leads.value.filter(l => l.stage !== 'Won / Closed' && l.stage !== 'Lost' && isFollowUpOverdue(l.nextFollowUpDate, l.nextFollowUpTime));
+    return leads.value.filter(
+      l => l.stage !== 'Won / Closed' && l.stage !== 'Lost' && l.priority !== 'Not Qualified' && isFollowUpOverdue(l.nextFollowUpDate, l.nextFollowUpTime)
+    );
   });
 
   const queueNotContacted = computed(() => {
@@ -1235,6 +1241,53 @@ export const useCRMStore = defineStore('crm', () => {
     return { imported: importedCount, duplicates, errors };
   }
 
+  // --- Notification Resolution Actions (persisted to MongoDB) ---
+  async function resolveFollowUpNotification(leadId: string) {
+    const lead = leads.value.find(l => l.id === leadId || (l as any)._id === leadId);
+    if (!lead) return;
+    const today = new Date().toISOString().split('T')[0];
+    const nowTime = new Date().toTimeString().slice(0, 5);
+    const activeRep = currentUser.value?.name || currentSalesperson.value || lead.assignedSalesperson || 'Laiba Khan';
+
+    await updateLead(lead.id, {
+      nextFollowUpDate: '',
+      nextFollowUpTime: '',
+      lastContactedBy: activeRep,
+      lastContactDate: today,
+      lastContactTime: nowTime
+    });
+
+    await addActivityItem({
+      leadId: lead.id,
+      date: formatDate(today, 'dd MMM'),
+      time: nowTime,
+      channel: 'Website Enquiry',
+      salesperson: activeRep,
+      attendedOrResponded: 'Attended',
+      status: lead.stage,
+      notes: 'Follow-up reminder marked as resolved.',
+      nextFollowUp: 'Resolved',
+      type: 'note'
+    });
+  }
+
+  async function snoozeFollowUpNotification(leadId: string, days: number = 1) {
+    const lead = leads.value.find(l => l.id === leadId || (l as any)._id === leadId);
+    if (!lead) return;
+    const nextDate = new Date(Date.now() + days * 86400000).toISOString().split('T')[0];
+    await updateLead(lead.id, {
+      nextFollowUpDate: nextDate,
+      nextFollowUpTime: lead.nextFollowUpTime || '11:00'
+    });
+  }
+
+  async function resolveAllOverdueNotifications() {
+    const overdueIds = queueOverdueFollowUps.value.map(l => l.id);
+    for (const id of overdueIds) {
+      await resolveFollowUpNotification(id);
+    }
+  }
+
   async function resetToDemoData() {
     await fetchAllFromDB();
   }
@@ -1306,6 +1359,9 @@ export const useCRMStore = defineStore('crm', () => {
     updateLead,
     updateLeadStage,
     deleteLead,
+    resolveFollowUpNotification,
+    snoozeFollowUpNotification,
+    resolveAllOverdueNotifications,
     logColdCall,
     logWhatsApp,
     addActivityItem,
