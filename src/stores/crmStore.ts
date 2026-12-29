@@ -1157,11 +1157,14 @@ export const useCRMStore = defineStore('crm', () => {
     return '';
   }
 
-  async function importLeadsFromCSV(parsedRows: any[]): Promise<{ imported: number; skipped: number }> {
+  async function importLeadsFromCSV(parsedRows: any[]): Promise<{ imported: number; duplicates: string[]; errors: string[] }> {
     let importedCount = 0;
-    let skippedCount = 0;
+    const duplicates: string[] = [];
+    const errors: string[] = [];
 
-    for (const row of parsedRows) {
+    for (let i = 0; i < parsedRows.length; i++) {
+      const row = parsedRows[i];
+      const rowNum = i + 2; // CSV line number (header is line 1)
       const clientName = getRowVal(row, ['Client Name', 'Lead Name', 'Name']);
       const company = getRowVal(row, ['Company Name', 'Company']);
       const phone = getRowVal(row, ['Phone / WhatsApp', 'Phone/WhatsApp', 'Phone Number', 'Phone']);
@@ -1219,12 +1222,17 @@ export const useCRMStore = defineStore('crm', () => {
           nextFollowUpTime: getRowVal(row, ['Next Follow-Up Time']) || ''
         });
         importedCount++;
-      } catch (err) {
-        // Skip duplicate or invalid row and continue importing remaining rows
-        skippedCount++;
+      } catch (err: any) {
+        const msg = err?.message || 'Failed to import row';
+        const label = `Row ${rowNum} (${clientName || phone || email || 'Unnamed'})`;
+        if (msg.toLowerCase().includes('duplicate')) {
+          duplicates.push(`${label}: ${msg}`);
+        } else {
+          errors.push(`${label}: ${msg}`);
+        }
       }
     }
-    return { imported: importedCount, skipped: skippedCount };
+    return { imported: importedCount, duplicates, errors };
   }
 
   async function resetToDemoData() {

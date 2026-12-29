@@ -17,6 +17,7 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const parsedLeadsCount = ref<number | null>(null);
 const parsedData = ref<any[]>([]);
 const errorMessage = ref<string>('');
+const duplicateErrors = ref<string[]>([]);
 const successMessage = ref<string>('');
 
 const isImporting = ref<boolean>(false);
@@ -108,12 +109,21 @@ function handleFileChange(event: Event) {
 async function confirmImport() {
   if (parsedData.value.length === 0 || isImporting.value) return;
   errorMessage.value = '';
+  duplicateErrors.value = [];
   successMessage.value = '';
   isImporting.value = true;
   try {
     const result = await store.importLeadsFromCSV(parsedData.value);
-    const skippedNote = result.skipped > 0 ? ` (${result.skipped} duplicates/empty skipped)` : '';
-    successMessage.value = `Successfully imported ${result.imported} leads into the CRM!${skippedNote}`;
+    if (result.imported > 0) {
+      successMessage.value = `Successfully imported ${result.imported} lead(s) into the CRM!`;
+    }
+    const allErrors = [...result.duplicates, ...result.errors];
+    if (allErrors.length > 0) {
+      duplicateErrors.value = allErrors;
+      errorMessage.value = result.duplicates.length > 0
+        ? `Duplicate Lead Error: ${result.duplicates.length} lead(s) already exist in the CRM and were rejected.`
+        : `${result.errors.length} lead(s) could not be imported.`;
+    }
     parsedData.value = [];
     parsedLeadsCount.value = null;
     if (fileInput.value) fileInput.value.value = '';
@@ -309,9 +319,14 @@ function downloadSampleCSV() {
             <span>{{ successMessage }}</span>
           </div>
 
-          <div v-if="errorMessage" class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 text-rose-800 dark:text-rose-200 flex items-center gap-2 font-semibold">
-            <AlertCircle class="w-4 h-4 text-rose-600" />
-            <span>{{ errorMessage }}</span>
+          <div v-if="errorMessage" class="p-3.5 rounded-xl bg-red-950/60 border border-red-600/70 text-red-200 space-y-2">
+            <div class="flex items-center gap-2 font-bold">
+              <AlertCircle class="w-4 h-4 text-red-400 flex-shrink-0" />
+              <span>{{ errorMessage }}</span>
+            </div>
+            <ul v-if="duplicateErrors.length > 0" class="max-h-40 overflow-y-auto space-y-1 pl-6 list-disc text-[11px] text-red-300 font-medium">
+              <li v-for="(item, idx) in duplicateErrors" :key="idx">{{ item }}</li>
+            </ul>
           </div>
         </div>
       </div>
