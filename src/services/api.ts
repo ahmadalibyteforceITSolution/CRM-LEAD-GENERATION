@@ -21,11 +21,14 @@ export const apiService = {
     }
   },
 
-  async register(userData: { name: string; email: string; password: string; role?: string; companyName?: string }): Promise<{ success: boolean; user?: User; token?: string; error?: string }> {
+  async register(userData: { name: string; email: string; password: string; role?: string; companyName?: string }, userRole = ''): Promise<{ success: boolean; user?: User; token?: string; error?: string }> {
     try {
       const res = await fetch(`${API_BASE}/auth/register`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-role': userRole
+        },
         body: JSON.stringify(userData)
       });
       const data = await res.json();

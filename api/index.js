@@ -621,10 +621,17 @@ app.post('/api/activities', async (req, res) => {
 // --- AUTH ENDPOINTS ---
 app.post('/api/auth/register', async (req, res) => {
   try {
+    const requesterRole = (req.headers['x-user-role'] || '').toString().trim();
+    if (requesterRole !== 'SuperAdmin') {
+      return res.status(403).json({ success: false, error: 'Permission denied: Only SuperAdmin can create new profiles.' });
+    }
+
     const { name, email, password, role, companyName } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'Name, email, and password are required.' });
     }
+
+    await connectDB();
 
     const cleanEmail = email.toLowerCase().trim();
     const id = 'user-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);

@@ -222,14 +222,14 @@ async function handleSignup() {
       <!-- RIGHT AUTH FORM PANEL (Deep Obsidian Black) -->
       <div class="lg:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-between bg-[#0B0B0F] space-y-6">
         <div>
-          <!-- Top Auth Mode Tabs -->
+          <!-- Top Auth Header + Theme Toggle (Sign In Only — SuperAdmin creates profiles internally) -->
           <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.08] pb-4 mb-6">
             <div>
               <h2 class="text-lg font-extrabold text-white tracking-tight">
-                {{ authMode === 'login' ? 'Welcome Back' : 'Create Workspace Account' }}
+                Welcome Back
               </h2>
               <p class="text-[11px] text-zinc-400 mt-0.5">
-                {{ authMode === 'login' ? 'Sign in with your assigned CRM credentials' : 'Register your sales rep profile to get started' }}
+                Sign in with your assigned CRM credentials
               </p>
             </div>
             <div class="flex items-center gap-2">
@@ -242,32 +242,6 @@ async function handleSignup() {
                 <Sun v-if="currentTheme === 'dark'" class="w-4 h-4 text-amber-400" />
                 <Moon v-else class="w-4 h-4 text-red-600" />
               </button>
-              <div class="flex items-center gap-1 bg-[#14141A] p-1 rounded-xl border border-white/[0.08]">
-              <button
-                type="button"
-                @click="authMode = 'login'; localError = ''"
-                :class="[
-                  'px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-bold transition-all',
-                  authMode === 'login'
-                    ? 'bg-gradient-to-r from-red-700 to-red-600 text-white shadow-md shadow-red-600/30'
-                    : 'text-zinc-400 hover:text-white'
-                ]"
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                @click="authMode = 'signup'; localError = ''"
-                :class="[
-                  'px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-bold transition-all',
-                  authMode === 'signup'
-                    ? 'bg-gradient-to-r from-red-700 to-red-600 text-white shadow-md shadow-red-600/30'
-                    : 'text-zinc-400 hover:text-white'
-                ]"
-              >
-                Create Account
-              </button>
-              </div>
             </div>
           </div>
 
@@ -338,122 +312,10 @@ async function handleSignup() {
               <span>{{ isSubmitting ? 'Authenticating...' : 'Sign In to Workspace' }}</span>
               <ArrowRight class="w-4 h-4" />
             </button>
-          </form>
 
-          <!-- ==================== SIGN UP FORM ==================== -->
-          <form v-else-if="authMode === 'signup'" @submit.prevent="handleSignup" class="space-y-3.5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-bold text-zinc-300 mb-1">Full Name</label>
-                <div class="relative">
-                  <User class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    v-model="signupName"
-                    type="text"
-                    placeholder="e.g. Tariq Mehmood"
-                    required
-                    class="w-full bg-[#13131A] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600/40 focus:border-red-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-zinc-300 mb-1">Company / Agency</label>
-                <div class="relative">
-                  <Building class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    v-model="signupCompanyName"
-                    type="text"
-                    placeholder="e.g. Apex Media Agency"
-                    class="w-full bg-[#13131A] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600/40 focus:border-red-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-bold text-zinc-300 mb-1">Work Email</label>
-                <div class="relative">
-                  <Mail class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    v-model="signupEmail"
-                    type="email"
-                    placeholder="name@company.com"
-                    required
-                    class="w-full bg-[#13131A] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600/40 focus:border-red-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-zinc-300 mb-1">Sales Role</label>
-                <div class="relative">
-                  <Briefcase class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <select
-                    v-model="signupRole"
-                    class="w-full bg-[#13131A] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-red-600/40 focus:border-red-500 cursor-pointer"
-                  >
-                    <option value="Senior SDR / Closer">Senior SDR / Closer</option>
-                    <option value="Account Executive">Account Executive</option>
-                    <option value="Lead Generation Specialist">Lead Generation Specialist</option>
-                    <option value="Sales Operations Manager">Sales Operations Manager</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-bold text-zinc-300 mb-1">Create Password</label>
-                <div class="relative">
-                  <Lock class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    v-model="signupPassword"
-                    :type="showSignupPassword ? 'text' : 'password'"
-                    placeholder="Min 6 characters"
-                    required
-                    class="w-full bg-[#13131A] border border-white/10 rounded-xl pl-9 pr-8 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600/40 focus:border-red-500"
-                  />
-                  <button
-                    type="button"
-                    @click="showSignupPassword = !showSignupPassword"
-                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white"
-                  >
-                    <component :is="showSignupPassword ? EyeOff : Eye" class="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-zinc-300 mb-1">Confirm Password</label>
-                <div class="relative">
-                  <Lock class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    v-model="signupConfirmPassword"
-                    :type="showSignupPassword ? 'text' : 'password'"
-                    placeholder="Repeat password"
-                    required
-                    class="w-full bg-[#13131A] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-red-600/40 focus:border-red-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <label class="flex items-center gap-2 cursor-pointer text-xs text-zinc-400 pt-1">
-              <input type="checkbox" v-model="termsAccepted" class="rounded bg-[#13131A] border-white/15 accent-red-600 text-red-600 focus:ring-red-500" required />
-              <span>I agree to CRM standard protocols & 5 Golden Rules tracking</span>
-            </label>
-
-            <!-- Submit Button -->
-            <button
-              type="submit"
-              :disabled="isSubmitting"
-              class="w-full py-3 rounded-xl bg-gradient-to-r from-red-700 via-red-600 to-red-700 hover:from-red-600 hover:to-red-600 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-red-700/35 transition-all active:scale-[0.99] mt-2"
-            >
-              <CheckCircle2 class="w-4 h-4" />
-              <span>{{ isSubmitting ? 'Creating Account...' : 'Complete Registration & Open CRM' }}</span>
-            </button>
+            <p class="text-[11px] text-zinc-500 text-center pt-2">
+              Need an account? Only <strong class="text-zinc-300">SuperAdmin</strong> can create new salesperson profiles after signing in.
+            </p>
           </form>
         </div>
 

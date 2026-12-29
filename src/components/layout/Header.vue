@@ -17,7 +17,8 @@ import {
   Moon,
   Check,
   Clock,
-  CheckCheck
+  CheckCheck,
+  UserPlus
 } from 'lucide-vue-next';
 import { currentTheme, toggleTheme } from '@/utils/theme';
 
@@ -430,6 +431,14 @@ function handleRefreshDB() {
             </div>
 
             <div class="py-2 space-y-1">
+              <button
+                v-if="store.currentUser?.role === 'SuperAdmin'"
+                @click="store.isCreateProfileModalOpen = true; isUserMenuOpen = false"
+                class="w-full text-left px-2.5 py-1.5 rounded-lg bg-red-950/50 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/50 transition-colors font-bold flex items-center justify-between"
+              >
+                <span>Create New Profile</span>
+                <UserPlus class="w-3.5 h-3.5" />
+              </button>
               <button
                 @click="store.fetchAllFromDB(); isUserMenuOpen = false"
                 class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-zinc-300 transition-colors font-medium flex items-center justify-between"

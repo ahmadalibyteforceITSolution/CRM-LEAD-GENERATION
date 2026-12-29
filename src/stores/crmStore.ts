@@ -205,6 +205,7 @@ export const useCRMStore = defineStore('crm', () => {
 
   // Modals & Drawers
   const isCreateLeadModalOpen = ref(false);
+  const isCreateProfileModalOpen = ref(false);
   const isEditLeadModalOpen = ref(false);
   const editingLeadId = ref<string | null>(null);
   const isQuickCallModalOpen = ref(false);
@@ -239,6 +240,22 @@ export const useCRMStore = defineStore('crm', () => {
       return false;
     } finally {
       isAuthLoading.value = false;
+    }
+  }
+
+  async function createSalesProfile(data: { name: string; email: string; password: string; role?: string; companyName?: string }): Promise<{ success: boolean; error?: string; user?: User }> {
+    if (currentUser.value?.role !== 'SuperAdmin') {
+      return { success: false, error: 'Permission denied: Only SuperAdmin can create new profiles.' };
+    }
+    try {
+      const res = await apiService.register(data, currentUser.value.role);
+      if (res.success && res.user) {
+        ensureSalespersonInList(res.user);
+        return { success: true, user: res.user };
+      }
+      return { success: false, error: res.error || 'Failed to create profile' };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Error creating profile' };
     }
   }
 
@@ -1324,6 +1341,8 @@ export const useCRMStore = defineStore('crm', () => {
 
     // Modals
     isCreateLeadModalOpen,
+    isCreateProfileModalOpen,
+    createSalesProfile,
     isEditLeadModalOpen,
     editingLeadId,
     isQuickCallModalOpen,
