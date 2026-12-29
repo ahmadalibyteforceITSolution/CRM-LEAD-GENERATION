@@ -152,14 +152,25 @@ function handleRefreshDB() {
         </div>
       </div>
 
-      <!-- Add Lead CTA button on Mobile/Tablet (top row) -->
-      <button
-        @click="handleOpenNewLead"
-        class="lg:hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white shadow-md shadow-red-600/30 active:scale-95 transition-all flex-shrink-0"
-      >
-        <Plus class="w-3.5 h-3.5 stroke-[2.5]" />
-        <span>Add Lead</span>
-      </button>
+      <!-- Mobile CTA buttons (top row) -->
+      <div class="lg:hidden flex items-center gap-1.5 flex-shrink-0">
+        <button
+          v-if="store.currentUser?.role === 'SuperAdmin'"
+          @click="store.isCreateProfileModalOpen = true"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#13131A] hover:bg-red-600 text-red-400 hover:text-white border border-red-500/40 active:scale-95 transition-all"
+          title="Create Salesperson Login (SuperAdmin Only)"
+        >
+          <UserPlus class="w-3.5 h-3.5" />
+          <span>Create Login</span>
+        </button>
+        <button
+          @click="handleOpenNewLead"
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white shadow-md shadow-red-600/30 active:scale-95 transition-all"
+        >
+          <Plus class="w-3.5 h-3.5 stroke-[2.5]" />
+          <span>Add Lead</span>
+        </button>
+      </div>
     </div>
 
     <!-- Search Input (Middle) -->
@@ -389,6 +400,17 @@ function handleRefreshDB() {
         >
           <FileSpreadsheet class="w-3.5 h-3.5 text-emerald-400" />
           <span class="hidden md:inline">CSV</span>
+        </button>
+
+        <!-- Desktop Create Login Button (SuperAdmin Only) -->
+        <button
+          v-if="store.currentUser?.role === 'SuperAdmin'"
+          @click="store.isCreateProfileModalOpen = true"
+          title="Create New Salesperson Login (SuperAdmin Only)"
+          class="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-[#13131A] hover:bg-red-600 text-red-400 hover:text-white border border-red-500/45 shadow-sm active:scale-95 transition-all whitespace-nowrap flex-shrink-0"
+        >
+          <UserPlus class="w-4 h-4" />
+          <span>Create Login</span>
         </button>
 
         <!-- Desktop Add Lead Button -->
