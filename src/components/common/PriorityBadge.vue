@@ -37,7 +37,7 @@ const config = computed(() => {
       return {
         label: 'Not Qualified',
         icon: XCircle,
-        badgeClass: 'bg-zinc-900 text-zinc-400 border-zinc-700',
+        badgeClass: 'bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-900 dark:text-zinc-400 dark:border-zinc-700',
         dotClass: 'bg-zinc-500'
       };
   }

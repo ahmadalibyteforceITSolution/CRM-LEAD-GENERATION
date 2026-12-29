@@ -130,12 +130,31 @@ html.light-theme .bg-\[\#0E0709\]\/95 {
   border-color: #fecaca !important;
 }
 
+html.light-theme .bg-\[\#121218\],
 html.light-theme .bg-\[\#13131A\],
 html.light-theme .bg-\[\#14141A\],
 html.light-theme .bg-\[\#14141B\],
 html.light-theme .bg-\[\#14141C\],
+html.light-theme .bg-\[\#191922\],
+html.light-theme .bg-\[\#191923\],
+html.light-theme .bg-\[\#1B1B24\],
+html.light-theme .bg-\[\#1B1B25\],
 html.light-theme .bg-\[\#0A0A0E\] {
   background-color: #f4f4f6 !important;
+}
+
+html.light-theme .hover\:bg-\[\#191922\]:hover,
+html.light-theme .hover\:bg-\[\#191923\]:hover,
+html.light-theme .hover\:bg-\[\#1B1B24\]:hover,
+html.light-theme .hover\:bg-\[\#1B1B25\]:hover {
+  background-color: #e4e4e7 !important;
+}
+
+html.light-theme .bg-zinc-900,
+html.light-theme .bg-zinc-900\/90 {
+  background-color: #f4f4f5 !important;
+  color: #3f3f46 !important;
+  border-color: #d4d4d8 !important;
 }
 
 html.light-theme .hover\:bg-red-950\/20:hover {

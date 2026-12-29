@@ -14,7 +14,7 @@ const stageStyles = computed(() => {
     case 'Call Attempted':
       return 'bg-red-900/40 text-red-200 border-red-700/60';
     case 'Contacted':
-      return 'bg-zinc-900 text-zinc-200 border-zinc-700';
+      return 'bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-900 dark:text-zinc-200 dark:border-zinc-700';
     case 'WhatsApp Sent':
       return 'bg-emerald-950/50 text-emerald-300 border-emerald-800/60';
     case 'Interested':
@@ -30,9 +30,9 @@ const stageStyles = computed(() => {
     case 'Won / Closed':
       return 'bg-emerald-900/60 text-emerald-200 border-emerald-600/70 font-semibold shadow-sm';
     case 'Lost':
-      return 'bg-zinc-900/90 text-zinc-500 border-zinc-800';
+      return 'bg-zinc-100 text-zinc-500 border-zinc-300 dark:bg-zinc-900/90 dark:text-zinc-500 dark:border-zinc-800';
     default:
-      return 'bg-zinc-900 text-zinc-300 border-zinc-700';
+      return 'bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-900 dark:text-zinc-300 dark:border-zinc-700';
   }
 });
 </script>
