@@ -108,10 +108,10 @@ async function handleSignup() {
     </div>
 
     <!-- Main Split Card Container -->
-    <div class="relative z-10 w-full max-w-5xl bg-[#0C0C10]/95 border border-red-900/35 backdrop-blur-xl rounded-2xl sm:rounded-3xl shadow-[0_25px_80px_-15px_rgba(0,0,0,0.9)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 my-auto">
+    <div class="relative z-10 w-full max-w-md lg:max-w-5xl bg-[#0C0C10]/95 border border-red-900/35 backdrop-blur-xl rounded-2xl sm:rounded-3xl shadow-[0_25px_80px_-15px_rgba(0,0,0,0.9)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 my-auto">
 
-      <!-- LEFT BRAND HERO (Deep Crimson Gradient Panel) -->
-      <div class="theme-dark-surface lg:col-span-5 p-6 sm:p-8 lg:p-10 bg-gradient-to-br from-[#3D060E] via-[#7A0D1C] to-[#1A0407] border-b lg:border-b-0 lg:border-r border-red-900/40 flex flex-col justify-between relative overflow-hidden">
+      <!-- LEFT BRAND HERO (Desktop only — hidden on mobile so only login form shows) -->
+      <div class="theme-dark-surface hidden lg:flex lg:col-span-5 p-6 sm:p-8 lg:p-10 bg-gradient-to-br from-[#3D060E] via-[#7A0D1C] to-[#1A0407] border-r border-red-900/40 flex-col justify-between relative overflow-hidden">
         <div class="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.12)_1px,transparent_1px)] [background-size:18px_18px] opacity-15"></div>
         <div class="absolute -bottom-24 -right-24 w-64 h-64 bg-red-500/20 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -222,6 +222,17 @@ async function handleSignup() {
       <!-- RIGHT AUTH FORM PANEL (Deep Obsidian Black) -->
       <div class="lg:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-between bg-[#0B0B0F] space-y-6">
         <div>
+          <!-- Mobile-only compact brand header -->
+          <div class="flex lg:hidden items-center gap-2.5 mb-5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-red-700 to-red-500 flex items-center justify-center text-white shadow-md shadow-red-600/35 flex-shrink-0">
+              <Sparkles class="w-4 h-4" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-black text-lg text-white tracking-tight uppercase">NEX<span class="text-red-500">LEADS</span></span>
+              <span class="text-[9px] uppercase font-mono font-bold px-1.5 py-0.5 rounded bg-red-600/20 text-red-400 border border-red-500/30">CRM PRO</span>
+            </div>
+          </div>
+
           <!-- Top Auth Header + Theme Toggle (Sign In Only — SuperAdmin creates profiles internally) -->
           <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.08] pb-4 mb-6">
             <div>
