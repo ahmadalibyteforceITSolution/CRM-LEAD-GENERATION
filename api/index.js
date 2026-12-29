@@ -725,9 +725,11 @@ app.post('/api/auth/login', async (req, res) => {
     }
 
     const cleanEmail = email.toLowerCase().trim();
+    await connectDB();
 
-    // Helper to ensure user is also recorded as a salesperson
+    // Helper to ensure non-SuperAdmin user is also recorded as a salesperson
     const ensureSalesperson = async (user) => {
+      if (user.role === 'SuperAdmin' || (user.name || '').toLowerCase() === 'superadmin') return;
       const spData = {
         id: user.id || ('sp-' + Date.now()),
         name: user.name,
