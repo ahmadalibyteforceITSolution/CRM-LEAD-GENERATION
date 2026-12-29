@@ -102,10 +102,13 @@ export const apiService = {
     }
   },
 
-  async deleteLead(id: string): Promise<{ success: boolean; error?: string }> {
+  async deleteLead(id: string, userRole = ''): Promise<{ success: boolean; error?: string }> {
     try {
       const res = await fetch(`${API_BASE}/leads/${id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: {
+          'x-user-role': userRole
+        }
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));

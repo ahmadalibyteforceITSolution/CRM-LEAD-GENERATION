@@ -68,15 +68,15 @@ const activeQueueLeads = computed(() => {
 </script>
 
 <template>
-  <div class="flex-1 flex flex-col h-full overflow-hidden bg-slate-50/50 dark:bg-slate-950/50">
+  <div class="flex-1 flex flex-col h-full overflow-hidden bg-[#060608]">
     <!-- Header & Queue Selector Tabs -->
-    <div class="p-3 sm:p-6 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur space-y-3">
+    <div class="p-3 sm:p-6 border-b border-white/[0.08] bg-[#0B0B0F]/95 backdrop-blur space-y-3">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+          <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
             <span>Smart Follow-Up Queues & Outreach Hub</span>
           </h2>
-          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+          <p class="text-[11px] sm:text-xs text-zinc-400">
             System automatically prioritizes follow-up tasks, calls, and WhatsApp touchpoints so zero deals drop.
           </p>
         </div>
@@ -91,8 +91,8 @@ const activeQueueLeads = computed(() => {
           :class="[
             'flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl font-bold transition-all border flex-shrink-0 text-xs',
             store.activeQueueFilter === tab.id
-              ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/20 scale-[1.02]'
-              : 'bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+              ? 'bg-gradient-to-r from-red-700 to-red-600 text-white border-red-500 shadow-md shadow-red-700/30 scale-[1.02]'
+              : 'bg-[#13131A] hover:bg-[#1B1B25] text-zinc-300 border-white/10'
           ]"
         >
           <component :is="tab.icon" class="w-3.5 h-3.5 flex-shrink-0" :class="store.activeQueueFilter === tab.id ? 'text-white' : tab.color" />
@@ -114,17 +114,17 @@ const activeQueueLeads = computed(() => {
       <div
         v-for="lead in activeQueueLeads"
         :key="lead.id"
-        class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
+        class="p-3.5 sm:p-4 rounded-2xl bg-[#0D0D12] border border-white/[0.08] hover:border-red-500/40 shadow-card hover:shadow-card-hover transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
       >
         <!-- Left: Lead Info -->
         <div class="flex items-start gap-2.5 sm:gap-3.5 flex-1 min-w-0 cursor-pointer" @click="store.openLeadDetail(lead.id)">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold text-xs sm:text-sm flex items-center justify-center flex-shrink-0 shadow-sm">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-red-700 to-red-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center flex-shrink-0 shadow-sm shadow-red-700/30">
             {{ (lead?.name || '?').charAt(0).toUpperCase() }}
           </div>
 
           <div class="space-y-1 min-w-0 flex-1">
             <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <h3 class="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+              <h3 class="font-extrabold text-xs sm:text-sm text-white group-hover:text-red-400 transition-colors truncate">
                 {{ lead.name }}
               </h3>
               <PriorityBadge :priority="lead.priority" size="sm" />
@@ -132,21 +132,21 @@ const activeQueueLeads = computed(() => {
               <RuleHealthBadge :lead="lead" />
             </div>
 
-            <div class="text-[11px] sm:text-xs text-slate-500 flex items-center gap-2 sm:gap-3 flex-wrap">
-              <span class="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1 truncate">
-                <Building class="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                <span class="truncate">{{ lead.companyName || 'Individual' }}</span>
+            <div class="text-[11px] sm:text-xs text-zinc-400 flex items-center gap-2 sm:gap-3 flex-wrap">
+              <span class="font-semibold text-zinc-300 flex items-center gap-1 truncate">
+                <Building class="w-3.5 h-3.5 text-zinc-500 flex-shrink-0" />
+                <span class="truncate">{{ lead.companyName || lead.projectLocation || 'Individual' }}</span>
               </span>
               <span>•</span>
-              <span class="truncate">Source: <strong class="text-slate-700 dark:text-slate-200">{{ lead.leadSource }}</strong></span>
+              <span class="truncate">Source: <strong class="text-zinc-200">{{ lead.leadSource }}</strong></span>
               <span>•</span>
-              <span class="truncate">Rep: <strong class="text-slate-700 dark:text-slate-200">{{ lead.assignedSalesperson }}</strong></span>
+              <span class="truncate">Rep: <strong class="text-zinc-200">{{ lead.assignedSalesperson }}</strong></span>
             </div>
 
             <!-- Next Action & Due Date Highlight -->
             <div class="pt-1 flex items-center gap-1.5 sm:gap-2 flex-wrap text-xs">
-              <span class="font-bold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] truncate max-w-full">
-                Action: {{ lead.nextAction || 'Outreach required' }}
+              <span class="font-bold text-zinc-200 bg-[#14141C] px-2 py-0.5 rounded-lg border border-white/10 text-[11px] truncate max-w-full">
+                Action: {{ lead.nextAction || lead.firstFollowUpComment || 'Outreach required' }}
               </span>
 
               <div
@@ -154,10 +154,10 @@ const activeQueueLeads = computed(() => {
                 :class="[
                   'flex items-center gap-1 font-bold px-2 py-0.5 rounded-lg text-[11px] flex-shrink-0',
                   lead.stage !== 'Won / Closed' && lead.stage !== 'Lost' && isFollowUpOverdue(lead.nextFollowUpDate, lead.nextFollowUpTime)
-                    ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
+                    ? 'bg-red-950/70 text-red-300 border border-red-700/50'
                     : lead.stage !== 'Won / Closed' && lead.stage !== 'Lost' && isFollowUpDueToday(lead.nextFollowUpDate)
-                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                    ? 'bg-amber-950/60 text-amber-300 border border-amber-700/50'
+                    : 'bg-[#14141C] text-zinc-300 border border-white/10'
                 ]"
               >
                 <Clock class="w-3 h-3 flex-shrink-0" />
@@ -168,10 +168,10 @@ const activeQueueLeads = computed(() => {
         </div>
 
         <!-- Right: Fast Action Buttons -->
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 flex-shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800 w-full sm:w-auto">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 flex-shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.06] w-full sm:w-auto">
           <button
             @click="store.openQuickCall(lead.id)"
-            class="px-3 py-1.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-indigo-600/20 active:scale-95 transition-all"
+            class="px-3 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-red-700/25 active:scale-95 transition-all"
           >
             <PhoneCall class="w-3.5 h-3.5" />
             <span>Call Now</span>
@@ -187,7 +187,7 @@ const activeQueueLeads = computed(() => {
 
           <button
             @click="store.openLeadDetail(lead.id)"
-            class="col-span-2 sm:col-span-1 p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 text-xs"
+            class="col-span-2 sm:col-span-1 p-2 rounded-xl bg-[#14141C] hover:bg-white/[0.08] border border-white/10 text-zinc-300 flex items-center justify-center gap-1 text-xs"
             title="Open Detail Drawer"
           >
             <span class="sm:hidden font-semibold">View Profile</span>
@@ -197,10 +197,10 @@ const activeQueueLeads = computed(() => {
       </div>
 
       <!-- Empty State -->
-      <div v-if="activeQueueLeads.length === 0" class="py-20 text-center text-slate-400">
-        <Inbox class="w-12 h-12 mx-auto text-slate-300 mb-3" />
-        <h3 class="font-extrabold text-base text-slate-700 dark:text-slate-300">Queue is Clear!</h3>
-        <p class="text-xs text-slate-500 mt-1">No pending leads in this specific queue. Great work!</p>
+      <div v-if="activeQueueLeads.length === 0" class="py-20 text-center text-zinc-500">
+        <Inbox class="w-12 h-12 mx-auto text-zinc-700 mb-3" />
+        <h3 class="font-extrabold text-base text-zinc-300">Queue is Clear!</h3>
+        <p class="text-xs text-zinc-500 mt-1">No pending leads in this specific queue. Great work!</p>
       </div>
     </div>
   </div>

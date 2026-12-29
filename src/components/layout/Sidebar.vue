@@ -100,13 +100,13 @@ const queuesList = computed(() => [
   <div
     v-if="store.isMobileSidebarOpen"
     @click="store.isMobileSidebarOpen = false"
-    class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-30 lg:hidden"
+    class="fixed inset-0 bg-black/75 backdrop-blur-sm z-30 lg:hidden"
   ></div>
 
   <!-- Sidebar Component -->
   <aside
     :class="[
-      'w-64 border-r border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur flex flex-col justify-between h-full select-none z-40 transition-transform duration-300 ease-in-out',
+      'w-64 border-r border-white/[0.08] bg-[#09090C]/95 backdrop-blur-xl flex flex-col justify-between h-full select-none z-40 transition-transform duration-300 ease-in-out',
       'fixed inset-y-0 left-0 lg:static lg:translate-x-0',
       store.isMobileSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
     ]"
@@ -115,12 +115,12 @@ const queuesList = computed(() => [
       <!-- Main Views -->
       <div>
         <div class="flex items-center justify-between px-2.5 mb-2">
-          <span class="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+          <span class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
             Workspace Views
           </span>
           <button
             @click="store.isMobileSidebarOpen = false"
-            class="lg:hidden p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            class="lg:hidden p-1 rounded-lg text-zinc-400 hover:text-white"
           >
             ✕
           </button>
@@ -131,15 +131,15 @@ const queuesList = computed(() => [
             :class="[
               'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all',
               store.currentView === 'table' && store.activeQueueFilter === 'all'
-                ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 font-bold shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/60'
+                ? 'bg-gradient-to-r from-red-700/25 to-red-600/10 text-red-400 border border-red-500/35 font-bold shadow-sm'
+                : 'text-zinc-300 hover:bg-white/[0.05] hover:text-white border border-transparent'
             ]"
           >
             <div class="flex items-center gap-2.5">
-              <LayoutList class="w-4 h-4 text-indigo-500" />
+              <LayoutList class="w-4 h-4 text-red-500" />
               <span>All Leads Directory</span>
             </div>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold">
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/[0.07] text-zinc-200 font-bold">
               {{ store.leads.length }}
             </span>
           </button>
@@ -149,15 +149,15 @@ const queuesList = computed(() => [
             :class="[
               'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all',
               store.currentView === 'kanban'
-                ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 font-bold shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/60'
+                ? 'bg-gradient-to-r from-red-700/25 to-red-600/10 text-red-400 border border-red-500/35 font-bold shadow-sm'
+                : 'text-zinc-300 hover:bg-white/[0.05] hover:text-white border border-transparent'
             ]"
           >
             <div class="flex items-center gap-2.5">
-              <Kanban class="w-4 h-4 text-purple-500" />
+              <Kanban class="w-4 h-4 text-red-400" />
               <span>11-Stage Pipeline</span>
             </div>
-            <span class="text-[10px] uppercase font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/80 px-1.5 py-0.5 rounded">
+            <span class="text-[10px] uppercase font-bold text-red-300 bg-red-600/20 border border-red-500/30 px-1.5 py-0.5 rounded">
               Kanban
             </span>
           </button>
@@ -167,15 +167,15 @@ const queuesList = computed(() => [
             :class="[
               'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all',
               store.currentView === 'queues' && store.activeQueueFilter === 'all'
-                ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 font-bold shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/60'
+                ? 'bg-gradient-to-r from-red-700/25 to-red-600/10 text-red-400 border border-red-500/35 font-bold shadow-sm'
+                : 'text-zinc-300 hover:bg-white/[0.05] hover:text-white border border-transparent'
             ]"
           >
             <div class="flex items-center gap-2.5">
-              <CheckSquare class="w-4 h-4 text-emerald-500" />
+              <CheckSquare class="w-4 h-4 text-emerald-400" />
               <span>Smart Follow-Up Hub</span>
             </div>
-            <span v-if="store.queueOverdueFollowUps.length > 0" class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+            <span v-if="store.queueOverdueFollowUps.length > 0" class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
           </button>
 
           <button
@@ -183,24 +183,24 @@ const queuesList = computed(() => [
             :class="[
               'w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all',
               store.currentView === 'analytics'
-                ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 font-bold shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/60'
+                ? 'bg-gradient-to-r from-red-700/25 to-red-600/10 text-red-400 border border-red-500/35 font-bold shadow-sm'
+                : 'text-zinc-300 hover:bg-white/[0.05] hover:text-white border border-transparent'
             ]"
           >
             <div class="flex items-center gap-2.5">
-              <BarChart3 class="w-4 h-4 text-cyan-500" />
+              <BarChart3 class="w-4 h-4 text-red-400" />
               <span>Lead Gen Analytics</span>
             </div>
-            <span class="text-[10px] text-emerald-500 font-bold">ROI</span>
+            <span class="text-[10px] text-emerald-400 font-bold">ROI</span>
           </button>
         </nav>
       </div>
 
       <!-- Smart Follow-Up Queues -->
       <div>
-        <div class="px-2.5 mb-2 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center justify-between">
+        <div class="px-2.5 mb-2 text-[11px] font-bold text-zinc-500 uppercase tracking-wider flex items-center justify-between">
           <span>Priority Queues</span>
-          <span class="text-[10px] lowercase text-slate-400">auto-updating</span>
+          <span class="text-[10px] lowercase text-zinc-500">auto-updating</span>
         </div>
         <div class="space-y-1">
           <button
@@ -210,8 +210,8 @@ const queuesList = computed(() => [
             :class="[
               'w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors',
               store.activeQueueFilter === q.id && store.currentView === 'queues'
-                ? 'bg-slate-200/80 dark:bg-slate-800 font-bold text-slate-900 dark:text-white'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/50'
+                ? 'bg-red-600/20 border border-red-500/35 font-bold text-white'
+                : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] border border-transparent'
             ]"
           >
             <div class="flex items-center gap-2 truncate">
@@ -227,14 +227,14 @@ const queuesList = computed(() => [
             >
               {{ q.count }}
             </span>
-            <span v-else class="text-[10px] text-slate-400">0</span>
+            <span v-else class="text-[10px] text-zinc-600">0</span>
           </button>
         </div>
       </div>
 
       <!-- Sales Team Breakdown -->
       <div>
-        <div class="px-2.5 mb-2 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+        <div class="px-2.5 mb-2 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
           Sales Representatives
         </div>
         <div class="space-y-1">
@@ -245,15 +245,15 @@ const queuesList = computed(() => [
               :class="[
                 'flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer',
                 store.selectedSalespersonFilter === rep.name
-                  ? 'bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 font-semibold'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800/50 text-slate-600 dark:text-slate-300'
+                  ? 'bg-red-600/20 border border-red-500/35 text-white font-semibold'
+                  : 'hover:bg-white/[0.05] text-zinc-300 border border-transparent'
               ]"
             >
               <div class="flex items-center gap-2 truncate">
-                <img :src="rep.avatar" class="w-5 h-5 rounded-full object-cover border border-slate-200 dark:border-slate-700" />
+                <img :src="rep.avatar" class="w-5 h-5 rounded-full object-cover border border-white/15" />
                 <span class="truncate font-medium">{{ rep.name }}</span>
               </div>
-              <span class="text-[10px] text-slate-500 dark:text-slate-400">
+              <span class="text-[10px] text-zinc-500">
                 {{ store.leads.filter(l => (l.assignedSalesperson || '').trim().toLowerCase() === rep.name.trim().toLowerCase()).length }} leads
               </span>
             </div>
@@ -263,19 +263,19 @@ const queuesList = computed(() => [
     </div>
 
     <!-- Bottom user profile & summary footer -->
-    <div class="p-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 space-y-2.5">
+    <div class="p-3.5 border-t border-white/[0.08] bg-[#07070A] space-y-2.5">
       <!-- Active Logged In User Pill -->
-      <div class="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+      <div class="flex items-center justify-between p-2 rounded-xl bg-[#121218] border border-white/[0.08] shadow-sm">
         <div class="flex items-center gap-2 min-w-0">
           <img
             :src="store.currentUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'"
-            class="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700 flex-shrink-0"
+            class="w-7 h-7 rounded-full object-cover border border-red-500/40 flex-shrink-0"
           />
           <div class="min-w-0">
-            <div class="font-bold text-xs text-slate-900 dark:text-white truncate">
+            <div class="font-bold text-xs text-white truncate">
               {{ store.currentUser?.name || store.currentSalesperson }}
             </div>
-            <div class="text-[10px] text-slate-400 truncate">
+            <div class="text-[10px] text-red-400 truncate">
               {{ store.currentUser?.role || 'Senior SDR' }}
             </div>
           </div>
@@ -284,15 +284,15 @@ const queuesList = computed(() => [
         <button
           @click="store.logoutUser()"
           title="Sign Out / Switch Account"
-          class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors flex-shrink-0"
+          class="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-red-950/60 transition-colors flex-shrink-0"
         >
           <LogOut class="w-4 h-4" />
         </button>
       </div>
 
-      <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
+      <div class="flex items-center justify-between text-xs text-zinc-400 px-1">
         <span>Active Pipeline</span>
-        <span class="font-bold text-slate-900 dark:text-slate-100">
+        <span class="font-bold text-red-400 font-mono">
           Rs. {{ store.activePipelineValue.toLocaleString() }}
         </span>
       </div>

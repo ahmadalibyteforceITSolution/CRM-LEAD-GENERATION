@@ -28,7 +28,7 @@ onMounted(() => {
   <AuthView v-if="!store.isAuthenticated" />
 
   <!-- Authenticated CRM App Workspace -->
-  <div v-else class="h-screen w-screen flex flex-col overflow-hidden bg-slate-100/50 dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 select-none">
+  <div v-else class="h-screen w-screen flex flex-col overflow-hidden crimson-ambient-bg font-sans text-zinc-100 select-none">
     <!-- Mandatory 5 Golden Rules Compliance Top Banner -->
     <RuleComplianceBar />
 

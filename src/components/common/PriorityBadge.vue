@@ -15,21 +15,21 @@ const config = computed(() => {
       return {
         label: 'Hot Lead',
         icon: Flame,
-        badgeClass: 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/60',
-        dotClass: 'bg-rose-500 animate-pulse'
+        badgeClass: 'bg-red-950/60 text-red-300 border-red-600/50',
+        dotClass: 'bg-red-500 animate-pulse'
       };
     case 'Warm':
       return {
         label: 'Warm Lead',
         icon: Sun,
-        badgeClass: 'bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/60',
-        dotClass: 'bg-amber-500'
+        badgeClass: 'bg-amber-950/50 text-amber-300 border-amber-700/50',
+        dotClass: 'bg-amber-400'
       };
     case 'Cold':
       return {
         label: 'Cold Lead',
         icon: Snowflake,
-        badgeClass: 'bg-sky-50 text-sky-700 border-sky-200/80 dark:bg-sky-950/40 dark:text-sky-400 dark:border-sky-800/60',
+        badgeClass: 'bg-sky-950/50 text-sky-300 border-sky-700/50',
         dotClass: 'bg-sky-400'
       };
     case 'Not Qualified':
@@ -37,8 +37,8 @@ const config = computed(() => {
       return {
         label: 'Not Qualified',
         icon: XCircle,
-        badgeClass: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
-        dotClass: 'bg-slate-400'
+        badgeClass: 'bg-zinc-900 text-zinc-400 border-zinc-700',
+        dotClass: 'bg-zinc-500'
       };
   }
 });

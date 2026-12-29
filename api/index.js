@@ -368,23 +368,17 @@ app.get('/api/leads', async (req, res) => {
   }
 });
 
-// POST create lead (strictly awaits DB, validates name, prevents duplicates & enforces SuperAdmin permission)
+// POST create lead (strictly awaits DB, prevents duplicates — all roles can add leads)
 app.post('/api/leads', async (req, res) => {
   try {
     const requesterRole = (req.headers['x-user-role'] || req.body.creatorRole || req.body.userRole || '').toString().trim();
-    if (requesterRole && requesterRole !== 'SuperAdmin') {
-      return res.status(403).json({ error: 'Permission denied: Only SuperAdmin is authorized to add leads.' });
-    }
 
     const leadData = toPlainObject(req.body);
     const allowDuplicate = Boolean(leadData.allowDuplicate);
     delete leadData.allowDuplicate;
 
-    // Strict validation: Require name!
-    if (!leadData.name || !leadData.name.trim()) {
-      return res.status(400).json({ error: 'Lead / Contact Name is required' });
-    }
-    leadData.name = leadData.name.trim();
+    // Optional fields by default: fallback name if omitted
+    leadData.name = (leadData.name || '').trim() || 'Unnamed Lead';
     if (leadData.phoneNumber) leadData.phoneNumber = sanitizePhone(leadData.phoneNumber);
     if (leadData.whatsAppNumber) leadData.whatsAppNumber = sanitizePhone(leadData.whatsAppNumber);
     if (leadData.projectLocation && !leadData.city) {
@@ -406,7 +400,7 @@ app.post('/api/leads', async (req, res) => {
     leadData.assignedSalesperson = rep;
     leadData.currentOwner = rep;
     leadData.nextFollowUpOwner = rep;
-    leadData.assignedBy = 'SuperAdmin';
+    leadData.assignedBy = leadData.assignedBy || requesterRole || 'User';
     if (!leadData.createdAt) leadData.createdAt = new Date().toISOString();
     leadData.updatedAt = new Date().toISOString();
 
@@ -537,9 +531,14 @@ app.put('/api/leads/:id', async (req, res) => {
   }
 });
 
-// DELETE lead (deletes by id or _id from MongoDB and activities)
+// DELETE lead (SuperAdmin only — deletes by id or _id from MongoDB and activities)
 app.delete('/api/leads/:id', async (req, res) => {
   try {
+    const requesterRole = (req.headers['x-user-role'] || '').toString().trim();
+    if (requesterRole !== 'SuperAdmin') {
+      return res.status(403).json({ success: false, error: 'Permission denied: Only SuperAdmin can delete leads.' });
+    }
+
     const idParam = req.params.id;
     const filter = getLeadFilter(idParam);
     if (!filter) {

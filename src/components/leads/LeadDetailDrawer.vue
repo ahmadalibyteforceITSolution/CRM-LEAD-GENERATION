@@ -286,91 +286,85 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div
-    v-if="store.isDetailDrawerOpen && lead"
-    @click.self="closeDrawer"
-    class="fixed inset-0 z-50 overflow-hidden bg-slate-950/60 backdrop-blur-sm flex justify-end animate-in fade-in duration-200"
-  >
-    <div class="w-full sm:max-w-2xl lg:max-w-4xl bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 h-full flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-right duration-300">
-      <!-- Drawer Top Bar -->
-      <div class="p-3.5 sm:p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 flex flex-wrap items-center justify-between gap-2.5">
-        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-          <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-bold text-base sm:text-lg flex items-center justify-center shadow-md flex-shrink-0">
-            {{ (lead?.name || '?').charAt(0).toUpperCase() }}
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <h2 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">{{ lead.name }}</h2>
-              <PriorityBadge :priority="lead.priority" size="sm" />
-              <StageBadge :stage="lead.stage" size="sm" />
+    <div
+      v-if="store.isDetailDrawerOpen && lead"
+      @click.self="closeDrawer"
+      class="fixed inset-0 z-50 overflow-hidden bg-black/75 backdrop-blur-sm flex justify-end animate-in fade-in duration-200"
+    >
+      <div class="w-full sm:max-w-2xl lg:max-w-4xl bg-[#0B0B0F] border-l border-red-900/40 h-full flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-right duration-300">
+        <!-- Drawer Top Bar -->
+        <div class="p-3.5 sm:p-6 border-b border-white/[0.08] bg-gradient-to-r from-[#1A0508] via-[#0E0E13] to-[#0B0B0F] flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-red-700 to-red-500 text-white font-bold text-base sm:text-lg flex items-center justify-center shadow-md shadow-red-700/30 flex-shrink-0">
+              {{ (lead?.name || '?').charAt(0).toUpperCase() }}
             </div>
-            <div class="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1.5 sm:gap-2 mt-0.5 flex-wrap">
-              <span class="font-semibold text-slate-700 dark:text-slate-300 truncate">{{ lead.companyName }}</span>
-              <span>•</span>
-              <span class="flex items-center gap-1 truncate"><MapPin class="w-3 h-3 text-slate-400 flex-shrink-0" /> {{ lead.city || 'No city' }}</span>
-              <span>•</span>
-              <span class="font-mono text-emerald-600 font-bold">Rs. {{ (lead.dealValue || 0).toLocaleString() }}</span>
-            </div>
-            <!-- Project metadata header badges -->
-            <div v-if="lead.projectType || lead.areaSize || lead.budgetRange || lead.projectLocation" class="text-[10px] sm:text-[11px] flex items-center gap-1.5 mt-2 flex-wrap font-bold">
-              <span v-if="lead.projectType" class="px-1.5 py-0.5 bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 rounded-lg border border-indigo-200/30">{{ lead.projectType }}</span>
-              <span v-if="lead.areaSize" class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-lg border border-slate-200/50">{{ lead.areaSize }}</span>
-              <span v-if="lead.budgetRange" class="px-1.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 rounded-lg border border-emerald-200/30">{{ lead.budgetRange }}</span>
-              <span v-if="lead.projectLocation" class="px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 rounded-lg border border-amber-200/30 flex items-center gap-1"><MapPin class="w-3 h-3 flex-shrink-0" />{{ lead.projectLocation }}</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <h2 class="text-sm sm:text-base font-extrabold text-white truncate">{{ lead.name }}</h2>
+                <PriorityBadge :priority="lead.priority" size="sm" />
+                <StageBadge :stage="lead.stage" size="sm" />
+              </div>
+              <div class="text-[11px] sm:text-xs text-zinc-400 flex items-center gap-1.5 sm:gap-2 mt-0.5 flex-wrap">
+                <span class="font-semibold text-zinc-300 truncate">{{ lead.companyName || lead.serviceRequired }}</span>
+                <span>•</span>
+                <span class="flex items-center gap-1 truncate"><MapPin class="w-3 h-3 text-red-400 flex-shrink-0" /> {{ lead.projectLocation || lead.city || 'No location' }}</span>
+                <span>•</span>
+                <span class="font-mono text-emerald-400 font-bold">{{ lead.budgetRange || ('Rs. ' + (lead.dealValue || 0).toLocaleString()) }}</span>
+              </div>
             </div>
           </div>
+
+          <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+            <!-- Edit Profile Action -->
+            <button
+              @click="store.openEditLead(lead.id)"
+              class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md transition-all active:scale-[0.98]"
+              title="Edit All Lead Profile Details"
+            >
+              <Pencil class="w-3.5 h-3.5" />
+              <span class="hidden sm:inline">Edit Profile</span>
+              <span class="sm:hidden">Edit</span>
+            </button>
+
+            <!-- Cold Call Action -->
+            <button
+              @click="store.openQuickCall(lead.id)"
+              class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white text-xs font-bold shadow-md shadow-red-700/25"
+            >
+              <PhoneCall class="w-3.5 h-3.5" />
+              <span class="hidden sm:inline">Call Lead</span>
+              <span class="sm:hidden">Call</span>
+            </button>
+
+            <!-- WhatsApp Action -->
+            <button
+              @click="store.openQuickWhatsApp(lead.id)"
+              class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20"
+            >
+              <MessageCircle class="w-3.5 h-3.5" />
+              <span class="hidden sm:inline">WhatsApp</span>
+              <span class="sm:hidden">WA</span>
+            </button>
+
+            <!-- Delete Lead Action (SuperAdmin Only) -->
+            <button
+              v-if="store.currentUser?.role === 'SuperAdmin'"
+              @click="isDeleteConfirmOpen = true"
+              class="p-1.5 sm:p-2 rounded-xl text-zinc-400 hover:text-red-400 hover:bg-red-950/60 transition-colors"
+              title="Delete Lead (SuperAdmin Only)"
+            >
+              <Trash2 class="w-4 h-4" />
+            </button>
+
+            <!-- Close -->
+            <button
+              @click="closeDrawer"
+              class="p-1.5 sm:p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10"
+            >
+              <X class="w-5 h-5" />
+            </button>
+          </div>
         </div>
-
-        <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-          <!-- Edit Profile Action -->
-          <button
-            @click="store.openEditLead(lead.id)"
-            class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-md shadow-amber-500/20 transition-all active:scale-[0.98]"
-            title="Edit All Lead Profile Details"
-          >
-            <Pencil class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">Edit Profile</span>
-            <span class="sm:hidden">Edit</span>
-          </button>
-
-          <!-- Cold Call Action -->
-          <button
-            @click="store.openQuickCall(lead.id)"
-            class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-600/20"
-          >
-            <PhoneCall class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">Call Lead</span>
-            <span class="sm:hidden">Call</span>
-          </button>
-
-          <!-- WhatsApp Action -->
-          <button
-            @click="store.openQuickWhatsApp(lead.id)"
-            class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20"
-          >
-            <MessageCircle class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">WhatsApp</span>
-            <span class="sm:hidden">WA</span>
-          </button>
-
-          <!-- Delete Lead Action -->
-          <button
-            @click="isDeleteConfirmOpen = true"
-            class="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-            title="Delete Lead"
-          >
-            <Trash2 class="w-4 h-4" />
-          </button>
-
-          <!-- Close -->
-          <button
-            @click="closeDrawer"
-            class="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800"
-          >
-            <X class="w-5 h-5" />
-          </button>
-        </div>
-      </div>
 
       <!-- Drawer Body: Grid layout (Left: Info & Ownership, Right: Timeline & Notes) -->
       <div class="flex-1 overflow-y-auto lg:overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800 text-xs">
@@ -490,18 +484,41 @@ onUnmounted(() => {
                 </select>
               </div>
 
+              <!-- 1st & 2nd Follow-up Comments -->
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-0.5">1ST Follow-up Comment</label>
+                <textarea
+                  :value="lead.firstFollowUpComment || ''"
+                  @change="handleFieldChange('firstFollowUpComment', ($event.target as HTMLTextAreaElement).value)"
+                  rows="2"
+                  placeholder="1st follow-up comment..."
+                  class="w-full bg-[#14141C] border border-white/10 rounded-xl p-2.5 text-xs text-white font-medium focus:ring-2 focus:ring-red-600/30"
+                ></textarea>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-0.5">2nd Follow-up Comment</label>
+                <textarea
+                  :value="lead.secondFollowUpComment || ''"
+                  @change="handleFieldChange('secondFollowUpComment', ($event.target as HTMLTextAreaElement).value)"
+                  rows="2"
+                  placeholder="2nd follow-up comment..."
+                  class="w-full bg-[#14141C] border border-white/10 rounded-xl p-2.5 text-xs text-white font-medium focus:ring-2 focus:ring-red-600/30"
+                ></textarea>
+              </div>
+
               <!-- Primary Lead Notes / Instructions -->
               <div>
-                <label class="block text-[11px] font-bold text-slate-500 mb-0.5 flex items-center justify-between">
-                  <span>Lead Notes & Description</span>
-                  <span class="text-[10px] text-indigo-500 font-normal">Auto-saves</span>
+                <label class="block text-[11px] font-bold text-zinc-400 mb-0.5 flex items-center justify-between">
+                  <span>Requirements / Lead Notes</span>
+                  <span class="text-[10px] text-red-400 font-normal">Auto-saves</span>
                 </label>
                 <textarea
                   :value="lead.notes || ''"
                   @change="handleFieldChange('notes', ($event.target as HTMLTextAreaElement).value)"
                   rows="3"
                   placeholder="Add notes, requirements, or conversation summaries..."
-                  class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-xs font-semibold focus:ring-2 focus:ring-indigo-500/20"
+                  class="w-full bg-[#14141C] border border-white/10 rounded-xl p-2.5 text-xs text-white font-medium focus:ring-2 focus:ring-red-600/30"
                 ></textarea>
               </div>
 

@@ -646,11 +646,6 @@ export const useCRMStore = defineStore('crm', () => {
 
   // --- Direct MongoDB CRUD Operations ---
   async function addLead(newLeadData: Partial<Lead>): Promise<Lead> {
-    // STRICT ROLE PERMISSION: Only SuperAdmin can add leads!
-    if (currentUser.value && currentUser.value.role !== 'SuperAdmin') {
-      throw new Error('Permission denied: Only SuperAdmin is authorized to add leads.');
-    }
-
     // Client-side duplicate guard before hitting backend
     const existingDuplicate = findDuplicateLead(newLeadData.phoneNumber, newLeadData.whatsAppNumber, newLeadData.email);
     if (existingDuplicate) {
@@ -670,7 +665,7 @@ export const useCRMStore = defineStore('crm', () => {
       assignedRep = 'Laiba Khan';
     }
 
-    const creator = 'SuperAdmin';
+    const creator = currentUser.value?.name || 'User';
 
     const newLead: Lead = {
       id: 'lead-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
@@ -704,10 +699,12 @@ export const useCRMStore = defineStore('crm', () => {
       lastContactDate: newLeadData.lastContactDate || '',
       lastContactTime: newLeadData.lastContactTime || '',
       nextFollowUpOwner: newLeadData.nextFollowUpOwner || assignedRep,
-      nextAction: newLeadData.nextAction || 'First Cold Outreach',
-      nextFollowUpDate: newLeadData.nextFollowUpDate || today,
-      nextFollowUpTime: newLeadData.nextFollowUpTime || '14:00',
+      nextAction: newLeadData.nextAction || '',
+      nextFollowUpDate: newLeadData.nextFollowUpDate || '',
+      nextFollowUpTime: newLeadData.nextFollowUpTime || '',
       preferredChannel: newLeadData.preferredChannel || 'Cold Call',
+      firstFollowUpComment: newLeadData.firstFollowUpComment || '',
+      secondFollowUpComment: newLeadData.secondFollowUpComment || '',
       notQualifiedReason: newLeadData.notQualifiedReason || '',
       totalCalls: 0,
       totalWhatsApp: 0,
@@ -829,13 +826,16 @@ export const useCRMStore = defineStore('crm', () => {
   }
 
   async function deleteLead(id: string): Promise<boolean> {
+    if (currentUser.value?.role !== 'SuperAdmin') {
+      throw new Error('Permission denied: Only SuperAdmin is authorized to delete leads.');
+    }
     if (!id) return false;
     const targetLead = leads.value.find(l => l.id === id || (l as any)._id === id);
     const targetId = targetLead?.id || id;
     const mongoId = (targetLead as any)?._id;
 
     // Delete directly from MongoDB Database
-    const res = await apiService.deleteLead(targetId);
+    const res = await apiService.deleteLead(targetId, currentUser.value?.role || '');
     if (!res.success) {
       throw new Error(res.error || 'Failed to delete lead from MongoDB database.');
     }
@@ -1112,40 +1112,119 @@ export const useCRMStore = defineStore('crm', () => {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function importLeadsFromCSV(parsedRows: any[]) {
+  function parseFlexibleDate(raw: string): string {
+    if (!raw || !raw.trim()) return '';
+    const s = raw.trim();
+    // Already YYYY-MM-DD
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    // DD/MM/YYYY or D/M/YYYY
+    const slashMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+    if (slashMatch) {
+      const d = slashMatch[1].padStart(2, '0');
+      const m = slashMatch[2].padStart(2, '0');
+      const y = slashMatch[3].length === 2 ? `20${slashMatch[3]}` : slashMatch[3];
+      return `${y}-${m}-${d}`;
+    }
+    // DD-MMM-YYYY (e.g. 24-Sep-2026)
+    const parsed = new Date(s);
+    if (!isNaN(parsed.getTime())) {
+      const y = parsed.getFullYear();
+      const m = String(parsed.getMonth() + 1).padStart(2, '0');
+      const d = String(parsed.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    return '';
+  }
+
+  function normalizePriority(raw: string): LeadPriority {
+    const val = (raw || '').trim().toLowerCase();
+    if (val.includes('hot')) return 'Hot';
+    if (val.includes('warm')) return 'Warm';
+    if (val.includes('not') || val.includes('nq') || val.includes('unqual')) return 'Not Qualified';
+    if (val.includes('cold')) return 'Cold';
+    return 'Warm';
+  }
+
+  function getRowVal(row: Record<string, any>, keys: string[]): string {
+    const normalizedEntries = Object.entries(row).map(([k, v]) => [k.replace(/^\uFEFF/, '').trim().toLowerCase().replace(/\s+/g, ' '), v]);
+    for (const key of keys) {
+      const target = key.toLowerCase().replace(/\s+/g, ' ');
+      const found = normalizedEntries.find(([k]) => k === target);
+      if (found && found[1] !== undefined && String(found[1]).trim() !== '') {
+        return String(found[1]).trim();
+      }
+    }
+    return '';
+  }
+
+  async function importLeadsFromCSV(parsedRows: any[]): Promise<{ imported: number; skipped: number }> {
     let importedCount = 0;
-    const today = new Date().toISOString().split('T')[0];
+    let skippedCount = 0;
 
     for (const row of parsedRows) {
-      if (!row['Lead Name'] && !row['name'] && !row['Company Name'] && !row['companyName']) continue;
+      const clientName = getRowVal(row, ['Client Name', 'Lead Name', 'Name']);
+      const company = getRowVal(row, ['Company Name', 'Company']);
+      const phone = getRowVal(row, ['Phone / WhatsApp', 'Phone/WhatsApp', 'Phone Number', 'Phone']);
+      const whatsapp = getRowVal(row, ['WhatsApp Number', 'WhatsApp', 'Phone / WhatsApp', 'Phone/WhatsApp', 'Phone Number', 'Phone']);
 
-      await addLead({
-        name: row['Lead Name'] || row['name'] || 'New Lead',
-        companyName: row['Company Name'] || row['company'] || '',
-        phoneNumber: row['Phone Number'] || row['phone'] || '',
-        whatsAppNumber: row['WhatsApp Number'] || row['whatsapp'] || row['phone'] || '',
-        email: row['Email'] || row['email'] || '',
-        industry: row['Industry'] || row['industry'] || 'General',
-        city: row['City'] || row['city'] || '',
-        fullAddress: row['Full Address'] || row['address'] || '',
-        serviceRequired: row['Service Required'] || row['service'] || 'Lead Generation',
-        leadSource: (row['Lead Source'] || row['source'] || 'Google Maps') as LeadSource,
-        notes: row['Lead Notes / Requirements'] || row['Notes'] || row['notes'] || 'Imported via CSV',
-        priority: (row['Priority'] || 'Cold') as LeadPriority,
-        stage: (row['Pipeline Stage'] || row['Stage'] || 'New Lead') as PipelineStage,
-        projectType: row['Project Type'] || 'Other',
-        projectLocation: row['Project Location'] || '',
-        budgetRange: row['Budget Range'] || '',
-        areaSize: row['Area Size'] || '',
-        timeline: row['Timeline'] || '',
-        assignedSalesperson: row['Assigned Salesperson'] || currentSalesperson.value,
-        nextAction: row['Next Action'] || 'Cold Call / WhatsApp Outreach',
-        nextFollowUpDate: row['Next Follow-Up Date'] || today,
-        nextFollowUpTime: row['Next Follow-Up Time'] || '14:00'
-      });
-      importedCount++;
+      // Skip completely empty rows
+      if (!clientName && !company && !phone && !whatsapp) continue;
+
+      const inDateRaw = getRowVal(row, ['IN Date', 'Date Lead Added', 'Date']);
+      const followUpDateRaw = getRowVal(row, ['Follow-up Date', 'Follow Up Date', 'Next Follow-Up Date']);
+      const location = getRowVal(row, ['Location / Area', 'Location/Area', 'Project Location', 'Location', 'City']);
+      const service = getRowVal(row, ['Service Required', 'Service']);
+      const budgetStr = getRowVal(row, ['Budget (PKR)', 'Budget Range', 'Budget', 'Deal Value (PKR)']);
+      const priorityRaw = getRowVal(row, ['Lead Priority', 'Priority']);
+      const statusRaw = getRowVal(row, ['Lead Status', 'Pipeline Stage', 'Stage', 'Status']);
+      const requirements = getRowVal(row, ['Requirements /NOT Qualified Reason', 'Requirements / NOT Qualified Reason', 'Requirements', 'Lead Notes / Requirements', 'Notes']);
+      const notQualReason = getRowVal(row, ['Not Qualified Reason', 'NOT Qualified Reason']);
+      const firstComment = getRowVal(row, ['1ST Follow-up Comment', '1st Follow-up Comment', '1st Follow Up Comment']);
+      const secondComment = getRowVal(row, ['2nd Follow-up Comment', '2ND Follow-up Comment', '2nd Follow Up Comment']);
+      const email = getRowVal(row, ['Email', 'Email Address']);
+      const source = getRowVal(row, ['Lead Source', 'Source']);
+      const rep = getRowVal(row, ['Assigned Salesperson', 'Assigned Rep', 'Rep']);
+
+      const numericBudget = Number(budgetStr.replace(/[^0-9.]/g, '')) || 0;
+      const priority = normalizePriority(priorityRaw);
+
+      try {
+        await addLead({
+          dateLeadAdded: parseFlexibleDate(inDateRaw) || new Date().toISOString().split('T')[0],
+          name: clientName || company || 'Unnamed Lead',
+          companyName: company,
+          phoneNumber: phone,
+          whatsAppNumber: whatsapp || phone,
+          email,
+          industry: getRowVal(row, ['Industry']) || 'General',
+          city: location,
+          projectLocation: location,
+          fullAddress: getRowVal(row, ['Full Address', 'Address']),
+          serviceRequired: service,
+          leadSource: (source || 'Existing Database') as LeadSource,
+          notes: requirements,
+          notQualifiedReason: notQualReason || (priority === 'Not Qualified' ? requirements : ''),
+          firstFollowUpComment: firstComment,
+          secondFollowUpComment: secondComment,
+          priority,
+          stage: (statusRaw || 'New Lead') as PipelineStage,
+          projectType: getRowVal(row, ['Project Type']) || 'Commercial',
+          budgetRange: budgetStr,
+          dealValue: numericBudget,
+          areaSize: getRowVal(row, ['Area Size', 'Area']),
+          timeline: getRowVal(row, ['Timeline']),
+          assignedSalesperson: rep || currentSalesperson.value,
+          nextAction: getRowVal(row, ['Next Action']) || firstComment || '',
+          nextFollowUpDate: parseFlexibleDate(followUpDateRaw),
+          nextFollowUpTime: getRowVal(row, ['Next Follow-Up Time']) || ''
+        });
+        importedCount++;
+      } catch (err) {
+        // Skip duplicate or invalid row and continue importing remaining rows
+        skippedCount++;
+      }
     }
-    return importedCount;
+    return { imported: importedCount, skipped: skippedCount };
   }
 
   async function resetToDemoData() {

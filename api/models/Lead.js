@@ -40,6 +40,8 @@ const LeadSchema = new mongoose.Schema({
   nextFollowUpDate: { type: String, default: '' },
   nextFollowUpTime: { type: String, default: '14:00' },
   preferredChannel: { type: String, default: 'Cold Call' },
+  firstFollowUpComment: { type: String, default: '' },
+  secondFollowUpComment: { type: String, default: '' },
 
   totalCalls: { type: Number, default: 0 },
   totalWhatsApp: { type: Number, default: 0 },

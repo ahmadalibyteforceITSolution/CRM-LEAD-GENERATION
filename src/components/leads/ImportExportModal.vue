@@ -19,8 +19,52 @@ const parsedData = ref<any[]>([]);
 const errorMessage = ref<string>('');
 const successMessage = ref<string>('');
 
+const isImporting = ref<boolean>(false);
+
 function handleExport() {
   store.exportLeadsToCSV();
+}
+
+function parseCSV(text: string): string[][] {
+  const cleanText = text.replace(/^\uFEFF/, '');
+  const rows: string[][] = [];
+  let currentRow: string[] = [];
+  let currentVal = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < cleanText.length; i++) {
+    const ch = cleanText[i];
+    const next = cleanText[i + 1];
+
+    if (ch === '"') {
+      if (inQuotes && next === '"') {
+        currentVal += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      currentRow.push(currentVal.trim());
+      currentVal = '';
+    } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+      if (ch === '\r' && next === '\n') i++;
+      currentRow.push(currentVal.trim());
+      if (currentRow.some(cell => cell.length > 0)) {
+        rows.push(currentRow);
+      }
+      currentRow = [];
+      currentVal = '';
+    } else {
+      currentVal += ch;
+    }
+  }
+  if (currentVal.length > 0 || currentRow.length > 0) {
+    currentRow.push(currentVal.trim());
+    if (currentRow.some(cell => cell.length > 0)) {
+      rows.push(currentRow);
+    }
+  }
+  return rows;
 }
 
 function handleFileChange(event: Event) {
@@ -34,25 +78,22 @@ function handleFileChange(event: Event) {
   reader.onload = (e) => {
     try {
       const text = e.target?.result as string;
-      const lines = text.split(/\r\n|\n/).filter(line => line.trim().length > 0);
-      if (lines.length < 2) {
+      const matrix = parseCSV(text);
+      if (matrix.length < 2) {
         errorMessage.value = 'CSV file must have a header row and at least one lead row.';
         return;
       }
 
-      // Simple CSV parser supporting quotes
-      const headers = parseCSVLine(lines[0]);
+      const headers = matrix[0];
       const rows: any[] = [];
 
-      for (let i = 1; i < lines.length; i++) {
-        const values = parseCSVLine(lines[i]);
-        if (values.length > 0) {
-          const rowObj: any = {};
-          headers.forEach((h, index) => {
-            rowObj[h.trim()] = values[index] ? values[index].trim() : '';
-          });
-          rows.push(rowObj);
-        }
+      for (let i = 1; i < matrix.length; i++) {
+        const values = matrix[i];
+        const rowObj: any = {};
+        headers.forEach((h, index) => {
+          rowObj[h.trim()] = values[index] ? values[index].trim() : '';
+        });
+        rows.push(rowObj);
       }
 
       parsedData.value = rows;
@@ -64,42 +105,22 @@ function handleFileChange(event: Event) {
   reader.readAsText(file);
 }
 
-function parseCSVLine(line: string): string[] {
-  const result: string[] = [];
-  let current = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i++) {
-    const char = line[i];
-    if (char === '"') {
-      inQuotes = !inQuotes;
-    } else if (char === ',' && !inQuotes) {
-      result.push(current);
-      current = '';
-    } else {
-      current += char;
-    }
-  }
-  result.push(current);
-  return result.map(s => s.replace(/^"|"$/g, '').trim());
-}
-
 async function confirmImport() {
-  if (store.currentUser?.role !== 'SuperAdmin') {
-    errorMessage.value = 'Permission denied: Only SuperAdmin is authorized to import leads.';
-    return;
-  }
-  if (parsedData.value.length === 0) return;
+  if (parsedData.value.length === 0 || isImporting.value) return;
   errorMessage.value = '';
   successMessage.value = '';
+  isImporting.value = true;
   try {
-    const count = await store.importLeadsFromCSV(parsedData.value);
-    successMessage.value = `Successfully imported ${count} leads into the CRM!`;
+    const result = await store.importLeadsFromCSV(parsedData.value);
+    const skippedNote = result.skipped > 0 ? ` (${result.skipped} duplicates/empty skipped)` : '';
+    successMessage.value = `Successfully imported ${result.imported} leads into the CRM!${skippedNote}`;
     parsedData.value = [];
     parsedLeadsCount.value = null;
     if (fileInput.value) fileInput.value.value = '';
   } catch (err: any) {
     errorMessage.value = err?.message || 'Import encountered an error.';
+  } finally {
+    isImporting.value = false;
   }
 }
 
@@ -190,11 +211,11 @@ function downloadSampleCSV() {
 <template>
   <div
     v-if="store.isImportExportModalOpen"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
   >
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+    <div class="bg-[#0D0D12] border border-red-900/40 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <!-- Header -->
-      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-900 text-white flex items-center justify-between">
+      <div class="px-6 py-4 border-b border-red-900/40 bg-gradient-to-r from-[#3D060E] via-[#6B0B18] to-[#120406] text-white flex items-center justify-between">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400">
             <FileSpreadsheet class="w-5 h-5" />
@@ -243,15 +264,15 @@ function downloadSampleCSV() {
 
             <button
               @click="downloadSampleCSV"
-              class="text-[11px] text-indigo-600 dark:text-indigo-400 font-bold hover:underline"
+              class="text-[11px] text-red-400 hover:text-red-300 font-bold hover:underline"
             >
               Download Sample CSV
             </button>
           </div>
 
-          <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-6 text-center hover:border-indigo-400 transition-colors bg-white dark:bg-slate-900/60">
-            <Upload class="w-8 h-8 mx-auto text-slate-400 mb-2" />
-            <label class="font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+          <div class="border-2 border-dashed border-white/15 rounded-xl p-6 text-center hover:border-red-500/60 transition-colors bg-[#13131A]">
+            <Upload class="w-8 h-8 mx-auto text-red-400 mb-2" />
+            <label class="font-bold text-red-400 hover:text-red-300 hover:underline cursor-pointer">
               <span>Choose CSV file</span>
               <input
                 ref="fileInput"
@@ -261,23 +282,24 @@ function downloadSampleCSV() {
                 class="hidden"
               />
             </label>
-            <p class="text-[11px] text-slate-400 mt-1">Supports standard CSV format with headers</p>
+            <p class="text-[11px] text-zinc-400 mt-1">Supports your Google Sheet / ShortLeadsTable CSV & CRM Export CSV</p>
           </div>
 
           <!-- Parsed count banner -->
-          <div v-if="parsedLeadsCount !== null" class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between">
+          <div v-if="parsedLeadsCount !== null" class="p-3 rounded-xl bg-red-950/50 border border-red-700/60 flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <FileCheck class="w-4 h-4 text-indigo-600" />
-              <span class="font-bold text-indigo-950 dark:text-indigo-200">
+              <FileCheck class="w-4 h-4 text-red-400" />
+              <span class="font-bold text-red-100">
                 {{ parsedLeadsCount }} leads detected and ready to import
               </span>
             </div>
 
             <button
               @click="confirmImport"
-              class="px-4 py-1.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20"
+              :disabled="isImporting"
+              class="px-4 py-1.5 rounded-xl font-bold bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 disabled:opacity-50 text-white shadow-md shadow-red-700/25"
             >
-              Import Now
+              {{ isImporting ? 'Importing...' : 'Import Now' }}
             </button>
           </div>
 

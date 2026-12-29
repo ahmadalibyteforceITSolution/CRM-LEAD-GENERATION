@@ -70,18 +70,18 @@ function onDrop(targetStage: PipelineStage, event: DragEvent) {
 
 function getStageHeaderColor(stage: PipelineStage): string {
   switch (stage) {
-    case 'New Lead': return 'border-t-blue-500';
-    case 'Call Attempted': return 'border-t-indigo-500';
-    case 'Contacted': return 'border-t-cyan-500';
+    case 'New Lead': return 'border-t-red-500';
+    case 'Call Attempted': return 'border-t-red-600';
+    case 'Contacted': return 'border-t-zinc-400';
     case 'WhatsApp Sent': return 'border-t-emerald-500';
     case 'Interested': return 'border-t-amber-500';
     case 'Follow-Up Required': return 'border-t-orange-500';
-    case 'Meeting Scheduled': return 'border-t-purple-500';
-    case 'Proposal Sent': return 'border-t-violet-500';
-    case 'Negotiation': return 'border-t-teal-500';
-    case 'Won / Closed': return 'border-t-emerald-600 bg-emerald-500/5';
-    case 'Lost': return 'border-t-slate-400 bg-slate-500/5';
-    default: return 'border-t-slate-400';
+    case 'Meeting Scheduled': return 'border-t-rose-500';
+    case 'Proposal Sent': return 'border-t-red-400';
+    case 'Negotiation': return 'border-t-amber-400';
+    case 'Won / Closed': return 'border-t-emerald-500 bg-emerald-950/20';
+    case 'Lost': return 'border-t-zinc-700 bg-zinc-950/40';
+    default: return 'border-t-zinc-600';
   }
 }
 
@@ -95,16 +95,17 @@ function moveToNextStage(lead: Lead, event: MouseEvent) {
 </script>
 
 <template>
-  <div class="flex-1 flex flex-col h-full overflow-hidden bg-slate-100/60 dark:bg-slate-950/60">
+  <div class="flex-1 flex flex-col h-full overflow-hidden bg-[#060608]">
     <!-- Kanban Header Info -->
-    <div class="px-3 sm:px-6 py-2.5 sm:py-3 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <div class="px-3 sm:px-6 py-2.5 sm:py-3 border-b border-white/[0.08] bg-[#0B0B0F]/95 backdrop-blur flex flex-col sm:flex-row sm:items-center justify-between gap-2">
       <div class="flex items-center gap-2 sm:gap-3">
-        <h2 class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 sm:gap-2">
+        <h2 class="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5 sm:gap-2">
           <span>11-Stage Deal Pipeline</span>
-          <span class="text-[11px] font-normal text-slate-500 hidden md:inline">• Drag cards or use quick controls</span>
+          <span class="text-[11px] font-normal text-zinc-500 hidden md:inline">• Drag cards or use quick controls</span>
         </h2>
-      </div>      <div class="text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">
-        Active Pipeline Value: <strong class="text-indigo-600 dark:text-indigo-400 font-mono font-bold">Rs. {{ store.activePipelineValue.toLocaleString() }}</strong>
+      </div>
+      <div class="text-[11px] sm:text-xs font-semibold text-zinc-400">
+        Active Pipeline Value: <strong class="text-red-400 font-mono font-bold">Rs. {{ store.activePipelineValue.toLocaleString() }}</strong>
       </div>
     </div>
 
@@ -116,29 +117,28 @@ function moveToNextStage(lead: Lead, event: MouseEvent) {
         @dragover="onDragOver"
         @drop="onDrop(stage, $event)"
         :class="[
-          'w-[270px] sm:w-72 md:w-80 flex-shrink-0 flex flex-col max-h-full rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 border-t-4 shadow-sm transition-all',
+          'w-[270px] sm:w-72 md:w-80 flex-shrink-0 flex flex-col max-h-full rounded-2xl bg-[#0D0D12] border border-white/[0.08] border-t-4 shadow-card transition-all',
           getStageHeaderColor(stage)
         ]"
       >
         <!-- Column Header -->
-        <div class="p-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div class="p-3 border-b border-white/[0.07] flex items-center justify-between">
           <div>
-            <div class="flex items-center gap-1.5 font-bold text-xs text-slate-800 dark:text-slate-200">
+            <div class="flex items-center gap-1.5 font-bold text-xs text-zinc-100">
               <span>{{ stage }}</span>
-              <span class="px-1.5 py-0.2 text-[11px] rounded-full bg-slate-100 dark:bg-slate-800 font-extrabold text-slate-600 dark:text-slate-400">
+              <span class="px-1.5 py-0.2 text-[11px] rounded-full bg-white/[0.07] font-extrabold text-zinc-300">
                 {{ getStageLeads(stage).length }}
               </span>
             </div>
-            <div class="text-[10px] text-slate-400 font-medium mt-0.5">
+            <div class="text-[10px] text-zinc-500 font-medium mt-0.5">
               Rs. {{ getStageTotalValue(stage).toLocaleString() }}
             </div>
           </div>
 
           <button
-            v-if="store.currentUser?.role === 'SuperAdmin'"
             @click="store.isCreateLeadModalOpen = true"
             title="Add lead to this stage"
-            class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+            class="p-1 rounded-lg hover:bg-red-600/20 text-zinc-400 hover:text-red-400 transition-colors"
           >
             <Plus class="w-3.5 h-3.5" />
           </button>
@@ -152,22 +152,22 @@ function moveToNextStage(lead: Lead, event: MouseEvent) {
             draggable="true"
             @dragstart="onDragStart(lead.id, $event)"
             @click="store.openLeadDetail(lead.id)"
-            class="p-3 rounded-xl bg-slate-50 hover:bg-white dark:bg-slate-800/70 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 shadow-card hover:shadow-card-hover cursor-grab active:cursor-grabbing transition-all group"
+            class="p-3 rounded-xl bg-[#13131A] hover:bg-[#191923] border border-white/[0.08] hover:border-red-500/40 shadow-card hover:shadow-card-hover cursor-grab active:cursor-grabbing transition-all group"
           >
             <!-- Card Top: Name & Priority -->
             <div class="flex items-start justify-between gap-1.5">
               <div>
-                <h4 class="font-bold text-xs text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                <h4 class="font-bold text-xs text-white group-hover:text-red-400 transition-colors">
                    {{ lead.name }}
                 </h4>
-                <div class="text-[11px] text-slate-500 flex items-center gap-1 font-medium mt-0.5">
-                  <Building class="w-3 h-3 text-slate-400" />
-                  <span class="truncate max-w-[130px]">{{ lead.companyName || 'Individual' }}</span>
+                <div class="text-[11px] text-zinc-400 flex items-center gap-1 font-medium mt-0.5">
+                  <Building class="w-3 h-3 text-zinc-500" />
+                  <span class="truncate max-w-[130px]">{{ lead.companyName || lead.projectLocation || 'Individual' }}</span>
                 </div>
                 <div v-if="lead.projectType || lead.areaSize || lead.budgetRange" class="flex flex-wrap gap-1 mt-1 text-[9px] font-semibold">
-                  <span v-if="lead.projectType" class="px-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded border border-slate-200/50 dark:border-slate-700/50 truncate max-w-[80px]">{{ lead.projectType }}</span>
-                  <span v-if="lead.areaSize" class="px-1 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded border border-indigo-200/30 truncate max-w-[80px]">{{ lead.areaSize }}</span>
-                  <span v-if="lead.budgetRange" class="px-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded border border-emerald-200/30 truncate max-w-[80px]">{{ lead.budgetRange }}</span>
+                  <span v-if="lead.projectType" class="px-1 bg-white/[0.06] text-zinc-300 rounded border border-white/10 truncate max-w-[80px]">{{ lead.projectType }}</span>
+                  <span v-if="lead.areaSize" class="px-1 bg-red-950/60 text-red-300 rounded border border-red-800/40 truncate max-w-[80px]">{{ lead.areaSize }}</span>
+                  <span v-if="lead.budgetRange" class="px-1 bg-emerald-950/60 text-emerald-300 rounded border border-emerald-800/40 truncate max-w-[80px]">{{ lead.budgetRange }}</span>
                 </div>
               </div>
               <PriorityBadge :priority="lead.priority" size="sm" />
@@ -175,28 +175,28 @@ function moveToNextStage(lead: Lead, event: MouseEvent) {
 
             <!-- Value & Source -->
             <div class="mt-2 flex items-center justify-between text-[11px]">
-              <span class="font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-200/60 dark:border-emerald-800/40">
+              <span class="font-bold text-emerald-400 bg-emerald-950/50 px-1.5 py-0.5 rounded border border-emerald-800/50">
                 Rs. {{ (lead.dealValue || 0).toLocaleString() }}
               </span>
-              <span class="text-[10px] text-slate-500 font-medium bg-slate-200/60 dark:bg-slate-700/60 px-1.5 py-0.5 rounded">
+              <span class="text-[10px] text-zinc-400 font-medium bg-white/[0.05] px-1.5 py-0.5 rounded">
                 {{ lead.leadSource }}
               </span>
             </div>
 
             <!-- Next Action Preview -->
-            <div class="mt-2 p-1.5 rounded-lg bg-white dark:bg-slate-900/80 border border-slate-200/50 dark:border-slate-700/50 text-[11px]">
-              <div class="text-slate-700 dark:text-slate-300 font-medium truncate">
-                {{ lead.nextAction || 'Next action not set' }}
+            <div class="mt-2 p-1.5 rounded-lg bg-[#0A0A0E] border border-white/[0.06] text-[11px]">
+              <div class="text-zinc-300 font-medium truncate">
+                {{ lead.nextAction || lead.firstFollowUpComment || 'Next action not set' }}
               </div>
               <div
                 v-if="lead.nextFollowUpDate"
                 :class="[
                   'flex items-center gap-1 text-[10px] mt-1 font-semibold',
                   lead.stage !== 'Won / Closed' && lead.stage !== 'Lost' && isFollowUpOverdue(lead.nextFollowUpDate, lead.nextFollowUpTime)
-                    ? 'text-rose-600'
+                    ? 'text-red-400'
                     : lead.stage !== 'Won / Closed' && lead.stage !== 'Lost' && isFollowUpDueToday(lead.nextFollowUpDate)
-                    ? 'text-amber-600'
-                    : 'text-slate-400'
+                    ? 'text-amber-400'
+                    : 'text-zinc-500'
                 ]"
               >
                 <Clock class="w-2.5 h-2.5" />
@@ -205,28 +205,28 @@ function moveToNextStage(lead: Lead, event: MouseEvent) {
             </div>
 
             <!-- Card Bottom: Rep, 5-Rule, Quick Action CTAs -->
-            <div class="mt-2.5 pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between" @click.stop>
+            <div class="mt-2.5 pt-2 border-t border-white/[0.07] flex items-center justify-between" @click.stop>
               <RuleHealthBadge :lead="lead" />
 
               <div class="flex items-center gap-1">
                 <button
                   @click="store.openEditLead(lead.id)"
                   title="Edit Lead Profile"
-                  class="p-1 rounded-md bg-amber-50 hover:bg-amber-600 text-amber-600 hover:text-white dark:bg-amber-950 dark:hover:bg-amber-600 dark:text-amber-300 transition-colors"
+                  class="p-1 rounded-md bg-amber-950/60 hover:bg-amber-600 text-amber-300 hover:text-white transition-colors"
                 >
                   <Pencil class="w-3 h-3" />
                 </button>
                 <button
                   @click="store.openQuickCall(lead.id)"
                   title="Cold Call"
-                  class="p-1 rounded-md bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white dark:bg-indigo-950 dark:hover:bg-indigo-600 dark:text-indigo-300 transition-colors"
+                  class="p-1 rounded-md bg-red-950/70 hover:bg-red-600 text-red-300 hover:text-white transition-colors"
                 >
                   <PhoneCall class="w-3 h-3" />
                 </button>
                 <button
                   @click="store.openQuickWhatsApp(lead.id)"
                   title="WhatsApp"
-                  class="p-1 rounded-md bg-emerald-50 hover:bg-emerald-600 text-emerald-600 hover:text-white dark:bg-emerald-950 dark:hover:bg-emerald-600 dark:text-emerald-300 transition-colors"
+                  class="p-1 rounded-md bg-emerald-950/60 hover:bg-emerald-600 text-emerald-300 hover:text-white transition-colors"
                 >
                   <MessageCircle class="w-3 h-3" />
                 </button>
@@ -237,10 +237,10 @@ function moveToNextStage(lead: Lead, event: MouseEvent) {
           <!-- Empty placeholder -->
           <div
             v-if="getStageLeads(stage).length === 0"
-            class="h-28 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl flex flex-col items-center justify-center text-slate-400 text-xs text-center p-3"
+            class="h-28 border-2 border-dashed border-white/10 rounded-xl flex flex-col items-center justify-center text-zinc-500 text-xs text-center p-3"
           >
             <span>No leads in {{ stage }}</span>
-            <span class="text-[10px] text-slate-400 mt-1">Drop leads here</span>
+            <span class="text-[10px] text-zinc-600 mt-1">Drop leads here</span>
           </div>
         </div>
       </div>

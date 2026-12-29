@@ -234,6 +234,10 @@ function showToast(msg: string, type: 'success' | 'error' = 'success') {
 
 function openDeleteModal(lead: Lead, event?: MouseEvent) {
   if (event) event.stopPropagation();
+  if (store.currentUser?.role !== 'SuperAdmin') {
+    showToast('Permission denied: Only SuperAdmin can delete leads.', 'error');
+    return;
+  }
   leadToDelete.value = lead;
   isDeleteConfirmModalOpen.value = true;
 }
@@ -285,16 +289,16 @@ function resetAllFilters() {
 </script>
 
 <template>
-  <div class="flex-1 flex flex-col h-full overflow-hidden bg-slate-50/50 dark:bg-slate-950/50">
+  <div class="flex-1 flex flex-col h-full overflow-hidden bg-[#060608]">
     <!-- Filter & Control Toolbar -->
-    <div class="p-3 sm:p-4 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="p-3 sm:p-4 border-b border-white/[0.08] bg-[#0B0B0F]/95 backdrop-blur flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 flex-1">
         <!-- Stage Filter -->
-        <div class="flex items-center gap-1 sm:gap-1.5 bg-slate-100 dark:bg-slate-800 px-2 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
-          <span class="text-slate-400 font-medium text-[11px] sm:text-xs">Stage:</span>
+        <div class="flex items-center gap-1 sm:gap-1.5 bg-[#13131A] px-2 sm:px-3 py-1.5 rounded-xl border border-white/10 text-xs">
+          <span class="text-zinc-400 font-medium text-[11px] sm:text-xs">Stage:</span>
           <select
             v-model="store.selectedStageFilter"
-            class="bg-transparent font-semibold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer text-xs w-full truncate"
+            class="bg-transparent font-semibold text-zinc-100 focus:outline-none cursor-pointer text-xs w-full truncate"
           >
             <option value="all">All Stages ({{ store.leads.length }})</option>
             <option v-for="s in allStages" :key="s" :value="s">
@@ -304,11 +308,11 @@ function resetAllFilters() {
         </div>
 
         <!-- Priority Filter -->
-        <div class="flex items-center gap-1 sm:gap-1.5 bg-slate-100 dark:bg-slate-800 px-2 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
-          <span class="text-slate-400 font-medium text-[11px] sm:text-xs">Priority:</span>
+        <div class="flex items-center gap-1 sm:gap-1.5 bg-[#13131A] px-2 sm:px-3 py-1.5 rounded-xl border border-white/10 text-xs">
+          <span class="text-zinc-400 font-medium text-[11px] sm:text-xs">Priority:</span>
           <select
             v-model="store.selectedPriorityFilter"
-            class="bg-transparent font-semibold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer text-xs w-full truncate"
+            class="bg-transparent font-semibold text-zinc-100 focus:outline-none cursor-pointer text-xs w-full truncate"
           >
             <option value="all">All Priorities</option>
             <option v-for="p in allPriorities" :key="p" :value="p">{{ p }}</option>
@@ -316,11 +320,11 @@ function resetAllFilters() {
         </div>
 
         <!-- Source Filter -->
-        <div class="col-span-2 sm:col-span-1 flex items-center gap-1 sm:gap-1.5 bg-slate-100 dark:bg-slate-800 px-2 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
-          <span class="text-slate-400 font-medium text-[11px] sm:text-xs">Source:</span>
+        <div class="col-span-2 sm:col-span-1 flex items-center gap-1 sm:gap-1.5 bg-[#13131A] px-2 sm:px-3 py-1.5 rounded-xl border border-white/10 text-xs">
+          <span class="text-zinc-400 font-medium text-[11px] sm:text-xs">Source:</span>
           <select
             v-model="store.selectedSourceFilter"
-            class="bg-transparent font-semibold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer max-w-full sm:max-w-[140px] truncate text-xs w-full"
+            class="bg-transparent font-semibold text-zinc-100 focus:outline-none cursor-pointer max-w-full sm:max-w-[140px] truncate text-xs w-full"
           >
             <option value="all">All Sources</option>
             <option v-for="src in allSources" :key="src" :value="src">{{ src }}</option>
@@ -328,60 +332,60 @@ function resetAllFilters() {
         </div>
 
         <!-- Date Range Filter -->
-        <div class="col-span-2 sm:col-span-1 flex items-center gap-1 sm:gap-1.5 bg-slate-100 dark:bg-slate-800 px-2 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
-          <span class="text-slate-400 font-medium text-[11px] sm:text-xs">From:</span>
+        <div class="col-span-2 sm:col-span-1 flex items-center gap-1 sm:gap-1.5 bg-[#13131A] px-2 sm:px-3 py-1.5 rounded-xl border border-white/10 text-xs">
+          <span class="text-zinc-400 font-medium text-[11px] sm:text-xs">From:</span>
           <input
             type="date"
             v-model="store.startDateFilter"
-            class="bg-transparent font-semibold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer text-xs w-24 sm:w-28"
+            class="bg-transparent font-semibold text-zinc-100 focus:outline-none cursor-pointer text-xs w-24 sm:w-28"
           />
-          <span class="text-slate-400 font-medium text-[11px] sm:text-xs">To:</span>
+          <span class="text-zinc-400 font-medium text-[11px] sm:text-xs">To:</span>
           <input
             type="date"
             v-model="store.endDateFilter"
-            class="bg-transparent font-semibold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer text-xs w-24 sm:w-28"
+            class="bg-transparent font-semibold text-zinc-100 focus:outline-none cursor-pointer text-xs w-24 sm:w-28"
           />
         </div>
 
         <!-- Clear filters button -->
         <button
           v-if="store.selectedStageFilter !== 'all' || store.selectedPriorityFilter !== 'all' || store.selectedSourceFilter !== 'all' || store.selectedSalespersonFilter !== 'all' || store.activeQueueFilter !== 'all' || store.startDateFilter || store.endDateFilter"
-          @click="store.selectedStageFilter = 'all'; store.selectedPriorityFilter = 'all'; store.selectedSourceFilter = 'all'; store.selectedSalespersonFilter = 'all'; store.activeQueueFilter = 'all'; store.startDateFilter = ''; store.endDateFilter = ''"
-          class="col-span-2 sm:col-span-1 text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-semibold px-2 py-1 text-left sm:text-center"
+          @click="resetAllFilters"
+          class="col-span-2 sm:col-span-1 text-xs text-red-400 hover:text-red-300 hover:underline font-semibold px-2 py-1 text-left sm:text-center"
         >
           Reset Filters
         </button>
       </div>
 
-      <div class="flex items-center justify-between sm:justify-end gap-3 text-xs text-slate-500 font-medium border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100 dark:border-slate-800">
+      <div class="flex items-center justify-between sm:justify-end gap-3 text-xs text-zinc-400 font-medium border-t sm:border-t-0 pt-2 sm:pt-0 border-white/[0.06]">
         <!-- Mobile View Toggle -->
-        <div class="flex items-center md:hidden bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg">
+        <div class="flex items-center md:hidden bg-[#13131A] border border-white/10 p-0.5 rounded-lg">
           <button
             @click="mobileViewMode = 'cards'"
-            :class="['px-2 py-1 rounded text-[11px] font-bold transition-all flex items-center gap-1', mobileViewMode === 'cards' ? 'bg-white dark:bg-slate-700 text-indigo-600 shadow-sm' : 'text-slate-500']"
+            :class="['px-2 py-1 rounded text-[11px] font-bold transition-all flex items-center gap-1', mobileViewMode === 'cards' ? 'bg-red-600 text-white shadow-sm' : 'text-zinc-400']"
           >
             <LayoutGrid class="w-3 h-3" />
             <span>Cards</span>
           </button>
           <button
             @click="mobileViewMode = 'table'"
-            :class="['px-2 py-1 rounded text-[11px] font-bold transition-all flex items-center gap-1', mobileViewMode === 'table' ? 'bg-white dark:bg-slate-700 text-indigo-600 shadow-sm' : 'text-slate-500']"
+            :class="['px-2 py-1 rounded text-[11px] font-bold transition-all flex items-center gap-1', mobileViewMode === 'table' ? 'bg-red-600 text-white shadow-sm' : 'text-zinc-400']"
           >
             <TableIcon class="w-3 h-3" />
             <span>Table</span>
           </button>
         </div>
 
-        <div v-if="store.isLoading && !store.hasLoadedOnce" class="text-slate-400">
+        <div v-if="store.isLoading && !store.hasLoadedOnce" class="text-zinc-400">
           Loading leads...
         </div>
         <div v-else>
-          Showing <strong class="text-slate-900 dark:text-white">{{ store.filteredLeads.length }}</strong> of {{ store.leads.length }} leads
+          Showing <strong class="text-white">{{ store.filteredLeads.length }}</strong> of {{ store.leads.length }} leads
         </div>
       </div>
     </div>
 
-    <!-- MOBILE CARDS VIEW (Clean Touch-Friendly for phones) -->
+    <!-- MOBILE CARDS VIEW -->
     <div
       v-if="mobileViewMode === 'cards'"
       class="md:hidden flex-1 overflow-y-auto p-3 space-y-3"
@@ -390,72 +394,73 @@ function resetAllFilters() {
         v-for="lead in paginatedLeads"
         :key="'m-' + lead.id"
         @click="store.openLeadDetail(lead.id)"
-        :class="[
-          'p-3.5 rounded-2xl border shadow-sm space-y-2.5 active:bg-indigo-50/20 transition-all cursor-pointer',
-          store.checkLeadCompliance(lead).isCompliant
-            ? 'bg-emerald-50/20 border-emerald-100/50 dark:bg-emerald-950/5 dark:border-emerald-900/30'
-            : 'bg-rose-50/15 border-rose-100/50 dark:bg-rose-950/5 dark:border-rose-900/30'
-        ]"
+        class="p-3.5 rounded-2xl bg-[#0D0D12] border border-white/[0.08] hover:border-red-500/40 shadow-card space-y-2.5 transition-all cursor-pointer"
       >
         <!-- Card Top: Name, Value, Priority -->
         <div class="flex items-start justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold flex items-center justify-center flex-shrink-0 text-xs shadow-sm">
+            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-red-700 to-red-500 text-white font-bold flex items-center justify-center flex-shrink-0 text-xs shadow-sm">
               {{ (lead?.name || '?').charAt(0).toUpperCase() }}
             </div>
             <div class="min-w-0">
-              <h4 class="font-bold text-slate-900 dark:text-white text-xs truncate">{{ lead.name }}</h4>
-              <p class="text-[11px] text-slate-500 truncate flex items-center gap-1">
-                <Building class="w-3 h-3 text-slate-400 flex-shrink-0" />
-                <span class="truncate">{{ lead.companyName || 'Individual' }}</span>
+              <h4 class="font-bold text-white text-xs truncate">{{ lead.name }}</h4>
+              <p class="text-[11px] text-zinc-400 truncate flex items-center gap-1">
+                <MapPin class="w-3 h-3 text-red-400 flex-shrink-0" />
+                <span class="truncate">{{ lead.projectLocation || lead.city || lead.companyName || 'No location' }}</span>
               </p>
             </div>
           </div>
 
           <div class="flex items-center gap-1.5 flex-shrink-0">
-            <span v-if="lead.dealValue" class="text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950 px-1.5 py-0.5 rounded border border-emerald-200/80">
-              Rs. {{ lead.dealValue.toLocaleString() }}
+            <span v-if="lead.budgetRange || lead.dealValue" class="text-[10px] font-bold text-emerald-300 bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-700/50">
+              {{ lead.budgetRange || ('Rs. ' + (lead.dealValue || 0).toLocaleString()) }}
             </span>
             <PriorityBadge :priority="lead.priority" size="sm" />
           </div>
         </div>
 
         <!-- Middle Badges & Stage selector -->
-        <div class="flex items-center justify-between gap-2 flex-wrap text-xs pt-1 border-t border-slate-100 dark:border-slate-800" @click.stop>
+        <div class="flex items-center justify-between gap-2 flex-wrap text-xs pt-1 border-t border-white/[0.06]" @click.stop>
           <div class="flex items-center gap-1.5 flex-wrap">
             <select
               :value="lead.stage"
               @change="handleStageChange(lead, $event)"
-              class="text-[11px] font-semibold rounded-lg px-2 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none cursor-pointer"
+              class="text-[11px] font-semibold rounded-lg px-2 py-1 bg-[#14141C] text-zinc-100 border border-white/10 focus:outline-none cursor-pointer"
             >
               <option v-for="s in allStages" :key="s" :value="s">{{ s }}</option>
             </select>
             <RuleHealthBadge :lead="lead" />
           </div>
 
-          <span class="text-[10px] text-slate-400 font-medium truncate">
-            {{ lead.assignedSalesperson }}
+          <span class="text-[10px] text-zinc-500 font-medium truncate">
+            {{ lead.dateLeadAdded ? formatDate(lead.dateLeadAdded, 'dd MMM yyyy') : '' }}
           </span>
         </div>
 
-        <!-- Next Action Alert -->
-        <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 text-xs">
-          <div class="text-slate-800 dark:text-slate-200 font-medium truncate">
-            {{ lead.nextAction || 'No next action scheduled' }}
+        <!-- Follow-up & Comments Preview -->
+        <div class="p-2 rounded-xl bg-[#13131A] border border-white/[0.06] text-xs space-y-1">
+          <div class="text-zinc-200 font-medium truncate">
+            {{ lead.serviceRequired || lead.nextAction || 'No service / action set' }}
+          </div>
+          <div v-if="lead.firstFollowUpComment" class="text-[11px] text-zinc-400 truncate">
+            1st: {{ lead.firstFollowUpComment }}
+          </div>
+          <div v-if="lead.secondFollowUpComment" class="text-[11px] text-zinc-400 truncate">
+            2nd: {{ lead.secondFollowUpComment }}
           </div>
           <div
             v-if="lead.nextFollowUpDate"
             :class="[
               'flex items-center gap-1 text-[10px] mt-1 font-semibold',
               isLeadOverdue(lead)
-                ? 'text-rose-600 dark:text-rose-400'
+                ? 'text-red-400'
                 : isLeadDueToday(lead)
-                ? 'text-amber-600 dark:text-amber-400'
-                : 'text-slate-500 dark:text-slate-400'
+                ? 'text-amber-400'
+                : 'text-zinc-400'
             ]"
           >
             <Clock class="w-3 h-3" />
-            <span>Due: {{ formatDate(lead.nextFollowUpDate, 'dd MMM') }} {{ lead.nextFollowUpTime }}</span>
+            <span>Follow-up: {{ formatDate(lead.nextFollowUpDate, 'dd MMM yyyy') }} {{ lead.nextFollowUpTime }}</span>
           </div>
         </div>
 
@@ -465,7 +470,7 @@ function resetAllFilters() {
             <a
               v-if="lead.phoneNumber"
               :href="'tel:' + sanitizePhoneForTel(lead.phoneNumber)"
-              class="inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 font-semibold"
+              class="inline-flex items-center gap-1 text-xs text-red-400 font-semibold"
             >
               <PhoneCall class="w-3.5 h-3.5" />
               <span>Call</span>
@@ -473,7 +478,7 @@ function resetAllFilters() {
             <button
               v-if="lead.whatsAppNumber"
               @click="store.openQuickWhatsApp(lead.id)"
-              class="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-semibold"
+              class="inline-flex items-center gap-1 text-xs text-emerald-400 font-semibold"
             >
               <MessageCircle class="w-3.5 h-3.5" />
               <span>WhatsApp</span>
@@ -483,7 +488,7 @@ function resetAllFilters() {
           <div class="flex items-center gap-1.5">
             <button
               @click="store.openEditLead(lead.id)"
-              class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-600 text-amber-600 hover:text-white dark:bg-amber-950 dark:text-amber-300 text-xs font-bold transition-colors flex items-center gap-1"
+              class="px-2 py-1 rounded-lg bg-amber-950/60 hover:bg-amber-600 text-amber-300 hover:text-white text-xs font-bold transition-colors flex items-center gap-1"
               title="Edit Lead Profile"
             >
               <Pencil class="w-3 h-3" />
@@ -491,13 +496,15 @@ function resetAllFilters() {
             </button>
             <button
               @click="store.openQuickCall(lead.id)"
-              class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white dark:bg-indigo-950 dark:text-indigo-300 text-xs font-bold transition-colors"
+              class="px-2.5 py-1 rounded-lg bg-red-950/70 hover:bg-red-600 text-red-300 hover:text-white text-xs font-bold transition-colors"
             >
               Log Call
             </button>
             <button
+              v-if="store.currentUser?.role === 'SuperAdmin'"
               @click="openDeleteModal(lead, $event)"
-              class="p-1 text-slate-400 hover:text-rose-600"
+              class="p-1 text-zinc-500 hover:text-red-400"
+              title="Delete Lead (SuperAdmin Only)"
             >
               <Trash2 class="w-3.5 h-3.5" />
             </button>
@@ -506,47 +513,44 @@ function resetAllFilters() {
       </div>
 
       <!-- Loading State -->
-      <div v-if="store.isLoading && !store.hasLoadedOnce" class="py-16 text-center text-slate-400">
-        <div class="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-        <p class="text-xs font-semibold text-slate-500">Syncing leads from database...</p>
+      <div v-if="store.isLoading && !store.hasLoadedOnce" class="py-16 text-center text-zinc-400">
+        <div class="w-8 h-8 border-2 border-red-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+        <p class="text-xs font-semibold text-zinc-500">Syncing leads from database...</p>
       </div>
 
       <!-- Empty State -->
-      <div v-else-if="store.filteredLeads.length === 0" class="py-16 text-center text-slate-400">
+      <div v-else-if="store.filteredLeads.length === 0" class="py-16 text-center text-zinc-400">
         <div class="max-w-sm mx-auto space-y-3">
-          <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-500">
+          <div class="w-12 h-12 rounded-full bg-[#13131A] border border-white/10 flex items-center justify-center mx-auto text-red-400">
             <Filter class="w-6 h-6" />
           </div>
-          <h3 class="font-bold text-slate-700 dark:text-slate-200 text-sm">
+          <h3 class="font-bold text-zinc-200 text-sm">
             {{ store.searchQuery ? `No leads found for "${store.searchQuery}"` : (store.leads.length === 0 ? 'No leads in CRM database' : 'No leads match your criteria') }}
           </h3>
-          <p class="text-xs text-slate-500">
+          <p class="text-xs text-zinc-500">
             {{ store.searchQuery ? 'Check your spelling or try searching by name, company, rep, phone, or notes.' : (store.leads.length === 0 ? 'Get started by creating your first lead.' : 'Try adjusting your filters or date range.') }}
           </p>
 
-          <!-- If search is active: Show Clear Search button (never Create Lead) -->
           <button
             v-if="store.searchQuery"
             @click="store.searchQuery = ''"
-            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#14141C] hover:bg-white/10 text-zinc-200 border border-white/10 transition-colors"
           >
             Clear Search
           </button>
 
-          <!-- If database has 0 leads AND user is SuperAdmin: Show Create First Lead -->
           <button
-            v-else-if="store.leads.length === 0 && store.currentUser?.role === 'SuperAdmin'"
+            v-else-if="store.leads.length === 0"
             @click="store.isCreateLeadModalOpen = true"
-            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/30"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white shadow-md shadow-red-700/30"
           >
             Create First Lead
           </button>
 
-          <!-- If filters have no matches: Show Reset Filters -->
           <button
             v-else-if="store.leads.length > 0"
             @click="resetAllFilters"
-            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 transition-colors"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-red-950/60 hover:bg-red-900/60 text-red-300 border border-red-800/60 transition-colors"
           >
             Reset Filters
           </button>
@@ -554,112 +558,107 @@ function resetAllFilters() {
       </div>
     </div>
 
-    <!-- DESKTOP & TABLET SPREADSHEET TABLE (also available on mobile if toggled) -->
+    <!-- DESKTOP & TABLET SPREADSHEET TABLE -->
     <div
       :class="[
         'flex-1 overflow-x-auto overflow-y-auto',
         mobileViewMode === 'cards' ? 'hidden md:block' : 'block'
       ]"
     >
-      <table class="w-full min-w-[950px] text-left border-collapse text-xs">
-        <thead class="sticky top-0 bg-slate-100/95 dark:bg-slate-900/95 backdrop-blur z-10 border-b border-slate-200 dark:border-slate-800">
-          <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            <th @click="toggleSort('name')" class="py-3 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none">
+      <table class="w-full min-w-[1380px] text-left border-collapse text-xs">
+        <thead class="sticky top-0 bg-[#0E0709]/95 backdrop-blur z-10 border-b border-red-900/40">
+          <tr class="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+            <th class="py-3 px-3 whitespace-nowrap">IN Date</th>
+            <th @click="toggleSort('name')" class="py-3 px-3 cursor-pointer hover:text-red-400 select-none whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
-                <span>Lead & Organization</span>
-                <ArrowUp v-if="sortKey === 'name' && sortDir === 'asc'" class="w-3 h-3 text-indigo-500" />
-                <ArrowDown v-else-if="sortKey === 'name' && sortDir === 'desc'" class="w-3 h-3 text-indigo-500" />
+                <span>Client Name</span>
+                <ArrowUp v-if="sortKey === 'name' && sortDir === 'asc'" class="w-3 h-3 text-red-500" />
+                <ArrowDown v-else-if="sortKey === 'name' && sortDir === 'desc'" class="w-3 h-3 text-red-500" />
                 <ArrowUpDown v-else class="w-3 h-3 opacity-40" />
               </div>
             </th>
-            <th class="py-3 px-4">Direct Contact</th>
-            <th class="py-3 px-4">Source & Industry</th>
-            <th @click="toggleSort('stage')" class="py-3 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none">
+            <th class="py-3 px-3 whitespace-nowrap">Phone / WhatsApp</th>
+            <th class="py-3 px-3 whitespace-nowrap">Location / Area</th>
+            <th class="py-3 px-3 whitespace-nowrap">Service Required</th>
+            <th @click="toggleSort('dealValue')" class="py-3 px-3 cursor-pointer hover:text-red-400 select-none whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
-                <span>Pipeline Stage</span>
-                <ArrowUp v-if="sortKey === 'stage' && sortDir === 'asc'" class="w-3 h-3 text-indigo-500" />
-                <ArrowDown v-else-if="sortKey === 'stage' && sortDir === 'desc'" class="w-3 h-3 text-indigo-500" />
+                <span>Budget (PKR)</span>
+                <ArrowUp v-if="sortKey === 'dealValue' && sortDir === 'asc'" class="w-3 h-3 text-red-500" />
+                <ArrowDown v-else-if="sortKey === 'dealValue' && sortDir === 'desc'" class="w-3 h-3 text-red-500" />
                 <ArrowUpDown v-else class="w-3 h-3 opacity-40" />
               </div>
             </th>
-            <th @click="toggleSort('priority')" class="py-3 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none">
+            <th @click="toggleSort('priority')" class="py-3 px-3 cursor-pointer hover:text-red-400 select-none whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
-                <span>Priority</span>
-                <ArrowUp v-if="sortKey === 'priority' && sortDir === 'asc'" class="w-3 h-3 text-indigo-500" />
-                <ArrowDown v-else-if="sortKey === 'priority' && sortDir === 'desc'" class="w-3 h-3 text-indigo-500" />
+                <span>Lead Priority</span>
+                <ArrowUp v-if="sortKey === 'priority' && sortDir === 'asc'" class="w-3 h-3 text-red-500" />
+                <ArrowDown v-else-if="sortKey === 'priority' && sortDir === 'desc'" class="w-3 h-3 text-red-500" />
                 <ArrowUpDown v-else class="w-3 h-3 opacity-40" />
               </div>
             </th>
-            <th class="py-3 px-4">5-Rule Standard</th>
-            <th @click="toggleSort('assignedSalesperson')" class="py-3 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none">
+            <th @click="toggleSort('nextFollowUpDate')" class="py-3 px-3 cursor-pointer hover:text-red-400 select-none whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
-                <span>Assigned Rep</span>
-                <ArrowUp v-if="sortKey === 'assignedSalesperson' && sortDir === 'asc'" class="w-3 h-3 text-indigo-500" />
-                <ArrowDown v-else-if="sortKey === 'assignedSalesperson' && sortDir === 'desc'" class="w-3 h-3 text-indigo-500" />
+                <span>Follow-up Date</span>
+                <ArrowUp v-if="sortKey === 'nextFollowUpDate' && sortDir === 'asc'" class="w-3 h-3 text-red-500" />
+                <ArrowDown v-else-if="sortKey === 'nextFollowUpDate' && sortDir === 'desc'" class="w-3 h-3 text-red-500" />
                 <ArrowUpDown v-else class="w-3 h-3 opacity-40" />
               </div>
             </th>
-            <th @click="toggleSort('nextFollowUpDate')" class="py-3 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 select-none">
+            <th @click="toggleSort('stage')" class="py-3 px-3 cursor-pointer hover:text-red-400 select-none whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
-                <span>Next Action / Follow-up</span>
-                <ArrowUp v-if="sortKey === 'nextFollowUpDate' && sortDir === 'asc'" class="w-3 h-3 text-indigo-500" />
-                <ArrowDown v-else-if="sortKey === 'nextFollowUpDate' && sortDir === 'desc'" class="w-3 h-3 text-indigo-500" />
+                <span>Lead Status</span>
+                <ArrowUp v-if="sortKey === 'stage' && sortDir === 'asc'" class="w-3 h-3 text-red-500" />
+                <ArrowDown v-else-if="sortKey === 'stage' && sortDir === 'desc'" class="w-3 h-3 text-red-500" />
                 <ArrowUpDown v-else class="w-3 h-3 opacity-40" />
               </div>
             </th>
-            <th class="py-3 px-4 text-right">Quick Outreach</th>
+            <th class="py-3 px-3 whitespace-nowrap">Requirements / NOT Qualified</th>
+            <th class="py-3 px-3 whitespace-nowrap">1ST Follow-up Comment</th>
+            <th class="py-3 px-3 whitespace-nowrap">2nd Follow-up Comment</th>
+            <th class="py-3 px-3 text-right whitespace-nowrap">Actions</th>
           </tr>
         </thead>
 
-        <tbody class="divide-y divide-slate-200/70 dark:divide-slate-800/70 bg-white/40 dark:bg-slate-900/40">
+        <tbody class="divide-y divide-white/[0.06] bg-[#09090D]">
           <tr
             v-for="lead in paginatedLeads"
             :key="lead.id"
             @click="store.openLeadDetail(lead.id)"
-            :class="[
-              'cursor-pointer transition-colors group border-b border-slate-200/50 dark:border-slate-800/50',
-              store.checkLeadCompliance(lead).isCompliant
-                ? 'bg-emerald-50/20 hover:bg-emerald-100/30 dark:bg-emerald-950/5 dark:hover:bg-emerald-900/10'
-                : 'bg-rose-50/15 hover:bg-rose-100/25 dark:bg-rose-950/5 dark:hover:bg-rose-900/10'
-            ]"
+            class="cursor-pointer transition-colors group hover:bg-red-950/20"
           >
-            <!-- Lead & Org -->
-            <td class="py-3.5 px-4">
-              <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold flex items-center justify-center flex-shrink-0 text-xs shadow-sm">
+            <!-- IN Date -->
+            <td class="py-3 px-3 whitespace-nowrap font-mono text-[11px] text-zinc-400">
+              {{ lead.dateLeadAdded ? formatDate(lead.dateLeadAdded, 'dd/MM/yyyy') : '—' }}
+            </td>
+
+            <!-- Client Name -->
+            <td class="py-3 px-3">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-full bg-gradient-to-br from-red-700 to-red-500 text-white font-bold flex items-center justify-center flex-shrink-0 text-[11px] shadow-sm">
                   {{ (lead?.name || '?').charAt(0).toUpperCase() }}
                 </div>
-                <div>
-                  <div class="font-bold text-slate-900 dark:text-white text-xs group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors flex items-center gap-1.5">
-                    <span>{{ lead.name }}</span>
-                    <span v-if="lead.dealValue" class="text-[10px] font-semibold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/80 px-1 rounded">
-                      Rs. {{ lead.dealValue.toLocaleString() }}
-                    </span>
+                <div class="min-w-0">
+                  <div class="font-bold text-white text-xs group-hover:text-red-400 transition-colors truncate max-w-[140px]">
+                    {{ lead.name }}
                   </div>
-                  <div class="text-[11px] text-slate-500 flex items-center gap-1">
-                    <Building class="w-3 h-3 text-slate-400" />
-                    <span class="font-medium text-slate-700 dark:text-slate-300">{{ lead.companyName || 'Individual' }}</span>
-                  </div>
-                  <div v-if="lead.projectType || lead.areaSize || lead.budgetRange" class="flex flex-wrap gap-1 mt-1 text-[10px] font-semibold">
-                    <span v-if="lead.projectType" class="px-1.5 py-0.2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded border border-slate-200/50 dark:border-slate-700/50">{{ lead.projectType }}</span>
-                    <span v-if="lead.areaSize" class="px-1.5 py-0.2 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 rounded border border-indigo-200/30">{{ lead.areaSize }}</span>
-                    <span v-if="lead.budgetRange" class="px-1.5 py-0.2 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded border border-emerald-200/30">{{ lead.budgetRange }}</span>
+                  <div v-if="lead.companyName" class="text-[10px] text-zinc-500 truncate max-w-[140px]">
+                    {{ lead.companyName }}
                   </div>
                 </div>
               </div>
             </td>
 
-            <!-- Contact -->
-            <td class="py-3.5 px-4" @click.stop>
-              <div class="space-y-1">
-                <div v-if="lead.phoneNumber" class="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-mono text-[11px]">
-                  <a :href="'tel:' + sanitizePhoneForTel(lead.phoneNumber)" class="hover:text-indigo-600 flex items-center gap-1">
-                    <PhoneCall class="w-3 h-3 text-indigo-500" />
+            <!-- Phone / WhatsApp -->
+            <td class="py-3 px-3 whitespace-nowrap" @click.stop>
+              <div class="space-y-0.5">
+                <div v-if="lead.phoneNumber" class="flex items-center gap-1 text-zinc-200 font-mono text-[11px]">
+                  <a :href="'tel:' + sanitizePhoneForTel(lead.phoneNumber)" class="hover:text-red-400 flex items-center gap-1">
+                    <PhoneCall class="w-3 h-3 text-red-500" />
                     <span>{{ lead.phoneNumber }}</span>
                   </a>
                 </div>
-                <div v-if="lead.whatsAppNumber" class="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 font-mono text-[11px]">
-                  <button @click="store.openQuickWhatsApp(lead.id)" class="hover:text-emerald-600 flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                <div v-if="lead.whatsAppNumber" class="flex items-center gap-1 font-mono text-[10px]">
+                  <button @click="store.openQuickWhatsApp(lead.id)" class="hover:text-emerald-300 flex items-center gap-1 text-emerald-400 font-semibold">
                     <MessageCircle class="w-3 h-3" />
                     <span>WA Ready</span>
                   </button>
@@ -667,35 +666,34 @@ function resetAllFilters() {
               </div>
             </td>
 
-            <!-- Source & Industry -->
-            <td class="py-3.5 px-4">
-              <div>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                  {{ lead.leadSource }}
-                </span>
-                <div class="text-[11px] text-slate-500 truncate max-w-[140px] mt-0.5">
-                  {{ lead.industry }}
-                </div>
+            <!-- Location / Area -->
+            <td class="py-3 px-3">
+              <div class="max-w-[130px]">
+                <div class="text-zinc-200 font-medium truncate">{{ lead.projectLocation || lead.city || '—' }}</div>
+                <div v-if="lead.areaSize" class="text-[10px] text-zinc-500 truncate">{{ lead.areaSize }}</div>
               </div>
             </td>
 
-            <!-- Pipeline Stage -->
-            <td class="py-3.5 px-4" @click.stop>
-              <select
-                :value="lead.stage"
-                @change="handleStageChange(lead, $event)"
-                class="text-xs font-semibold rounded-lg px-2 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
-              >
-                <option v-for="s in allStages" :key="s" :value="s">{{ s }}</option>
-              </select>
+            <!-- Service Required -->
+            <td class="py-3 px-3">
+              <div class="max-w-[140px]">
+                <span class="text-zinc-200 font-medium truncate block">{{ lead.serviceRequired || lead.projectType || '—' }}</span>
+              </div>
             </td>
 
-            <!-- Priority -->
-            <td class="py-3.5 px-4" @click.stop>
+            <!-- Budget (PKR) -->
+            <td class="py-3 px-3 whitespace-nowrap font-mono text-[11px]">
+              <span v-if="lead.budgetRange" class="text-emerald-400 font-bold">{{ lead.budgetRange }}</span>
+              <span v-else-if="lead.dealValue" class="text-emerald-400 font-bold">Rs. {{ lead.dealValue.toLocaleString() }}</span>
+              <span v-else class="text-zinc-600">—</span>
+            </td>
+
+            <!-- Lead Priority -->
+            <td class="py-3 px-3" @click.stop>
               <select
                 :value="lead.priority"
                 @change="handlePriorityChange(lead, $event)"
-                class="text-xs font-semibold rounded-lg px-2 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                class="text-xs font-semibold rounded-lg px-2 py-1 bg-[#14141C] text-zinc-100 border border-white/10 focus:outline-none focus:ring-1 focus:ring-red-500 cursor-pointer"
               >
                 <option value="Hot">🔥 Hot</option>
                 <option value="Warm">🟡 Warm</option>
@@ -704,56 +702,65 @@ function resetAllFilters() {
               </select>
             </td>
 
-            <!-- 5-Rule Health Indicator -->
-            <td class="py-3.5 px-4" @click.stop>
-              <RuleHealthBadge :lead="lead" />
+            <!-- Follow-up Date -->
+            <td class="py-3 px-3 whitespace-nowrap">
+              <div
+                v-if="lead.nextFollowUpDate"
+                :class="[
+                  'flex items-center gap-1 text-[11px] font-semibold',
+                  isLeadOverdue(lead)
+                    ? 'text-red-400'
+                    : isLeadDueToday(lead)
+                    ? 'text-amber-400'
+                    : 'text-zinc-300'
+                ]"
+              >
+                <Clock class="w-3 h-3" />
+                <span>{{ formatDate(lead.nextFollowUpDate, 'dd-MMM-yyyy') }}</span>
+              </div>
+              <span v-else class="text-zinc-600">—</span>
             </td>
 
-            <!-- Assigned Rep -->
-            <td class="py-3.5 px-4">
-              <div class="flex items-center gap-1.5">
-                <span class="font-medium text-slate-800 dark:text-slate-200">{{ lead.assignedSalesperson }}</span>
+            <!-- Lead Status -->
+            <td class="py-3 px-3" @click.stop>
+              <select
+                :value="lead.stage"
+                @change="handleStageChange(lead, $event)"
+                class="text-xs font-semibold rounded-lg px-2 py-1 bg-[#14141C] text-zinc-100 border border-white/10 focus:outline-none focus:ring-1 focus:ring-red-500 cursor-pointer"
+              >
+                <option v-for="s in allStages" :key="s" :value="s">{{ s }}</option>
+              </select>
+            </td>
+
+            <!-- Requirements / NOT Qualified -->
+            <td class="py-3 px-3">
+              <div class="max-w-[160px] truncate text-zinc-300" :title="lead.notQualifiedReason || lead.notes">
+                {{ lead.notQualifiedReason || lead.notes || '—' }}
               </div>
             </td>
 
-            <!-- Next Action & Follow-up -->
-            <td class="py-3.5 px-4">
-              <div class="max-w-[200px]">
-                <p class="font-semibold text-slate-800 dark:text-slate-200 truncate">{{ lead.nextAction || 'None set' }}</p>
-                <div
-                  v-if="lead.nextFollowUpDate"
-                  :class="[
-                    'flex items-center gap-1 text-[11px] mt-0.5 font-medium',
-                    isLeadOverdue(lead)
-                      ? 'text-rose-600 dark:text-rose-400 font-bold'
-                      : isLeadDueToday(lead)
-                      ? 'text-amber-600 dark:text-amber-400 font-bold'
-                      : 'text-slate-500 dark:text-slate-400'
-                  ]"
-                >
-                  <Clock class="w-3 h-3" />
-                  <span>{{ formatDate(lead.nextFollowUpDate, 'dd MMM') }} {{ lead.nextFollowUpTime }}</span>
-                  <span v-if="isLeadOverdue(lead)" class="text-[9px] uppercase px-1 rounded bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300">
-                    Overdue
-                  </span>
-                  <span v-else-if="isLeadDueToday(lead)" class="text-[9px] uppercase px-1 rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
-                    Today
-                  </span>
-                </div>
-                <div v-else class="text-[10px] text-rose-500 font-bold">
-                  ⚠️ No follow-up scheduled
-                </div>
+            <!-- 1ST Follow-up Comment -->
+            <td class="py-3 px-3">
+              <div class="max-w-[160px] truncate text-zinc-300" :title="lead.firstFollowUpComment">
+                {{ lead.firstFollowUpComment || '—' }}
+              </div>
+            </td>
+
+            <!-- 2nd Follow-up Comment -->
+            <td class="py-3 px-3">
+              <div class="max-w-[160px] truncate text-zinc-300" :title="lead.secondFollowUpComment">
+                {{ lead.secondFollowUpComment || '—' }}
               </div>
             </td>
 
             <!-- Action Buttons -->
-            <td class="py-3.5 px-4 text-right" @click.stop>
+            <td class="py-3 px-3 text-right whitespace-nowrap" @click.stop>
               <div class="flex items-center justify-end gap-1.5">
                 <!-- Edit Lead Button -->
                 <button
                   @click="store.openEditLead(lead.id)"
                   title="Edit Lead Profile"
-                  class="p-2 rounded-lg bg-amber-50 hover:bg-amber-600 text-amber-600 hover:text-white dark:bg-amber-950/60 dark:hover:bg-amber-600 dark:text-amber-300 transition-colors shadow-sm"
+                  class="p-1.5 rounded-lg bg-amber-950/60 hover:bg-amber-600 text-amber-300 hover:text-white transition-colors"
                 >
                   <Pencil class="w-3.5 h-3.5" />
                 </button>
@@ -762,7 +769,7 @@ function resetAllFilters() {
                 <button
                   @click="store.openQuickCall(lead.id)"
                   title="Log Cold Call"
-                  class="p-2 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-600 hover:text-white dark:bg-indigo-950/60 dark:hover:bg-indigo-600 dark:text-indigo-300 transition-colors shadow-sm"
+                  class="p-1.5 rounded-lg bg-red-950/70 hover:bg-red-600 text-red-300 hover:text-white transition-colors"
                 >
                   <PhoneCall class="w-3.5 h-3.5" />
                 </button>
@@ -771,16 +778,17 @@ function resetAllFilters() {
                 <button
                   @click="store.openQuickWhatsApp(lead.id)"
                   title="Launch & Log WhatsApp"
-                  class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-600 hover:text-white dark:bg-emerald-950/60 dark:hover:bg-emerald-600 dark:text-emerald-300 transition-colors shadow-sm"
+                  class="p-1.5 rounded-lg bg-emerald-950/60 hover:bg-emerald-600 text-emerald-300 hover:text-white transition-colors"
                 >
                   <MessageCircle class="w-3.5 h-3.5" />
                 </button>
 
-                <!-- Delete button -->
+                <!-- Delete button: SuperAdmin ONLY -->
                 <button
+                  v-if="store.currentUser?.role === 'SuperAdmin'"
                   @click="openDeleteModal(lead, $event)"
-                  title="Delete Lead"
-                  class="p-2 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 transition-colors opacity-0 group-hover:opacity-100"
+                  title="Delete Lead (SuperAdmin Only)"
+                  class="p-1.5 rounded-lg hover:bg-red-950/80 text-zinc-500 hover:text-red-400 transition-colors"
                 >
                   <Trash2 class="w-3.5 h-3.5" />
                 </button>
@@ -790,49 +798,46 @@ function resetAllFilters() {
 
           <!-- Loading State -->
           <tr v-if="store.isLoading && !store.hasLoadedOnce">
-            <td colspan="9" class="py-16 text-center text-slate-400">
-              <div class="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-              <p class="text-xs font-semibold text-slate-500">Syncing leads from database...</p>
+            <td colspan="13" class="py-16 text-center text-zinc-400">
+              <div class="w-8 h-8 border-2 border-red-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+              <p class="text-xs font-semibold text-zinc-500">Syncing leads from database...</p>
             </td>
           </tr>
 
           <!-- Empty State -->
           <tr v-else-if="store.filteredLeads.length === 0">
-            <td colspan="9" class="py-16 text-center text-slate-400">
+            <td colspan="13" class="py-16 text-center text-zinc-400">
               <div class="max-w-sm mx-auto space-y-3">
-                <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-500">
+                <div class="w-12 h-12 rounded-full bg-[#13131A] border border-white/10 flex items-center justify-center mx-auto text-red-400">
                   <Filter class="w-6 h-6" />
                 </div>
-                <h3 class="font-bold text-slate-700 dark:text-slate-200 text-sm">
+                <h3 class="font-bold text-zinc-200 text-sm">
                   {{ store.searchQuery ? `No leads found for "${store.searchQuery}"` : (store.leads.length === 0 ? 'No leads in CRM database' : 'No leads match your criteria') }}
                 </h3>
-                <p class="text-xs text-slate-500">
+                <p class="text-xs text-zinc-500">
                   {{ store.searchQuery ? 'Check your spelling or try searching by name, company, rep, phone, or notes.' : (store.leads.length === 0 ? 'Get started by creating your first lead.' : 'Try adjusting your filters or date range.') }}
                 </p>
 
-                <!-- If search is active: Show Clear Search button (never Create Lead) -->
                 <button
                   v-if="store.searchQuery"
                   @click="store.searchQuery = ''"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#14141C] hover:bg-white/10 text-zinc-200 border border-white/10 transition-colors"
                 >
                   Clear Search
                 </button>
 
-                <!-- If database has 0 leads AND user is SuperAdmin: Show Create First Lead -->
                 <button
-                  v-else-if="store.leads.length === 0 && store.currentUser?.role === 'SuperAdmin'"
+                  v-else-if="store.leads.length === 0"
                   @click="store.isCreateLeadModalOpen = true"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/30"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white shadow-md shadow-red-700/30"
                 >
                   Create First Lead
                 </button>
 
-                <!-- If filters have no matches: Show Reset Filters -->
                 <button
                   v-else-if="store.leads.length > 0"
                   @click="resetAllFilters"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 transition-colors"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-red-950/60 hover:bg-red-900/60 text-red-300 border border-red-800/60 transition-colors"
                 >
                   Reset Filters
                 </button>
@@ -846,19 +851,19 @@ function resetAllFilters() {
     <!-- Pagination Control Bar -->
     <div
       v-if="totalLeads > 0"
-      class="p-3 sm:px-4 sm:py-2.5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-slate-600 dark:text-slate-400 z-10 flex-shrink-0"
+      class="p-3 sm:px-4 sm:py-2.5 border-t border-white/[0.08] bg-[#0B0B0F] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-zinc-400 z-10 flex-shrink-0"
     >
       <div class="flex items-center justify-between sm:justify-start gap-3">
-        <span class="font-medium text-slate-500">
-          Showing <span class="font-bold text-slate-800 dark:text-slate-200">{{ startItemIndex }}</span>–<span class="font-bold text-slate-800 dark:text-slate-200">{{ endItemIndex }}</span> of <span class="font-bold text-slate-800 dark:text-slate-200">{{ totalLeads }}</span> leads
+        <span class="font-medium text-zinc-400">
+          Showing <span class="font-bold text-white">{{ startItemIndex }}</span>–<span class="font-bold text-white">{{ endItemIndex }}</span> of <span class="font-bold text-white">{{ totalLeads }}</span> leads
         </span>
 
         <div class="flex items-center gap-1.5">
-          <span class="text-[11px] text-slate-400">Rows:</span>
+          <span class="text-[11px] text-zinc-500">Rows:</span>
           <select
             v-model.number="itemsPerPage"
             @change="currentPage = 1"
-            class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer"
+            class="bg-[#14141C] border border-white/10 rounded-lg px-2 py-1 text-xs font-semibold text-zinc-200 focus:outline-none cursor-pointer"
           >
             <option v-for="size in pageSizeOptions" :key="size" :value="size">{{ size }}</option>
           </select>
@@ -866,27 +871,24 @@ function resetAllFilters() {
       </div>
 
       <div class="flex items-center justify-center sm:justify-end gap-1">
-        <!-- First Page Button -->
         <button
           @click="goToPage(1)"
           :disabled="currentPage === 1"
-          class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          class="p-1.5 rounded-lg border border-white/10 hover:bg-white/[0.06] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           title="First Page"
         >
           <ChevronsLeft class="w-3.5 h-3.5" />
         </button>
 
-        <!-- Prev Button -->
         <button
           @click="prevPage"
           :disabled="currentPage === 1"
-          class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          class="p-1.5 rounded-lg border border-white/10 hover:bg-white/[0.06] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           title="Previous Page"
         >
           <ChevronLeft class="w-3.5 h-3.5" />
         </button>
 
-        <!-- Page Numbers -->
         <div class="flex items-center gap-1 px-1">
           <template v-for="p in totalPages" :key="p">
             <button
@@ -895,36 +897,34 @@ function resetAllFilters() {
               :class="[
                 'min-w-[28px] h-7 px-1.5 rounded-lg text-xs font-bold transition-colors flex items-center justify-center',
                 currentPage === p
-                  ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/30'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  ? 'bg-red-600 text-white shadow-sm shadow-red-600/35'
+                  : 'hover:bg-white/[0.06] text-zinc-300'
               ]"
             >
               {{ p }}
             </button>
             <span
               v-else-if="p === currentPage - 2 || p === currentPage + 2"
-              class="text-slate-400 px-0.5"
+              class="text-zinc-600 px-0.5"
             >
               ...
             </span>
           </template>
         </div>
 
-        <!-- Next Button -->
         <button
           @click="nextPage"
           :disabled="currentPage === totalPages"
-          class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          class="p-1.5 rounded-lg border border-white/10 hover:bg-white/[0.06] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           title="Next Page"
         >
           <ChevronRight class="w-3.5 h-3.5" />
         </button>
 
-        <!-- Last Page Button -->
         <button
           @click="goToPage(totalPages)"
           :disabled="currentPage === totalPages"
-          class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          class="p-1.5 rounded-lg border border-white/10 hover:bg-white/[0.06] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           title="Last Page"
         >
           <ChevronsRight class="w-3.5 h-3.5" />
@@ -932,63 +932,55 @@ function resetAllFilters() {
       </div>
     </div>
 
-    <!-- Custom In-App Delete Confirmation Popup Modal (NO BROWSER ALERT) -->
+    <!-- Custom In-App Delete Confirmation Popup Modal (SuperAdmin Only) -->
     <div
       v-if="isDeleteConfirmModalOpen && leadToDelete"
-      class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+      class="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
       @click.self="closeDeleteModal"
     >
-      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl max-w-md w-full p-6 text-xs space-y-4 animate-in zoom-in-95 duration-200">
-        <!-- Warning Icon & Title -->
+      <div class="bg-[#0D0D12] border border-red-900/50 rounded-3xl shadow-2xl max-w-md w-full p-6 text-xs space-y-4 animate-in zoom-in-95 duration-200">
         <div class="flex items-start gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center flex-shrink-0 shadow-inner">
+          <div class="w-12 h-12 rounded-2xl bg-red-950/70 border border-red-700/50 text-red-400 flex items-center justify-center flex-shrink-0 shadow-inner">
             <Trash2 class="w-6 h-6" />
           </div>
           <div class="min-w-0 flex-1">
-            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Delete Lead</h3>
-            <p class="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+            <h3 class="text-base font-extrabold text-white">Delete Lead</h3>
+            <p class="text-zinc-400 text-xs mt-0.5">
               Are you sure you want to permanently delete this lead?
             </p>
           </div>
           <button
             @click="closeDeleteModal"
-            class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg"
+            class="text-zinc-400 hover:text-white p-1 rounded-lg"
           >
             <X class="w-4 h-4" />
           </button>
         </div>
 
-        <!-- Lead Preview Card -->
-        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-2">
+        <div class="p-3.5 rounded-2xl bg-[#14141C] border border-white/10 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-bold text-slate-900 dark:text-white text-xs truncate">
+            <div class="font-bold text-white text-xs truncate">
               {{ leadToDelete.name || 'Unnamed Lead' }}
             </div>
             <PriorityBadge :priority="leadToDelete.priority" size="sm" />
           </div>
-          <div class="text-[11px] text-slate-500 flex items-center justify-between gap-2">
-            <span class="truncate">{{ leadToDelete.companyName || 'Individual' }}</span>
-            <span class="font-mono font-semibold text-slate-700 dark:text-slate-300">{{ leadToDelete.phoneNumber || 'No phone' }}</span>
-          </div>
-          <div class="text-[11px] text-slate-500 flex items-center justify-between gap-2 pt-1 border-t border-slate-200/50 dark:border-slate-700/50">
-            <span>Assigned: <strong class="text-slate-700 dark:text-slate-300">{{ leadToDelete.assignedSalesperson || 'Unassigned' }}</strong></span>
-            <span class="text-emerald-600 font-bold">Rs. {{ (leadToDelete.dealValue || 0).toLocaleString() }}</span>
+          <div class="text-[11px] text-zinc-400 flex items-center justify-between gap-2">
+            <span class="truncate">{{ leadToDelete.companyName || leadToDelete.projectLocation || 'Individual' }}</span>
+            <span class="font-mono font-semibold text-zinc-300">{{ leadToDelete.phoneNumber || 'No phone' }}</span>
           </div>
         </div>
 
-        <!-- Warning Disclaimer -->
-        <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-2">
-          <AlertCircle class="w-4 h-4 flex-shrink-0 text-amber-600 dark:text-amber-400" />
+        <div class="p-3 rounded-xl bg-red-950/40 border border-red-800/60 text-[11px] text-red-200 flex items-center gap-2">
+          <AlertCircle class="w-4 h-4 flex-shrink-0 text-red-400" />
           <span>This will permanently delete this lead from <strong>MongoDB Atlas</strong>. This action cannot be undone.</span>
         </div>
 
-        <!-- Actions -->
         <div class="flex items-center justify-end gap-2 pt-2">
           <button
             type="button"
             @click="closeDeleteModal"
             :disabled="isDeletingLead"
-            class="px-4 py-2 rounded-xl font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+            class="px-4 py-2 rounded-xl font-bold bg-[#14141C] hover:bg-white/10 text-zinc-200 border border-white/10 transition-colors"
           >
             Cancel
           </button>
@@ -996,16 +988,16 @@ function resetAllFilters() {
             type="button"
             @click="executeDeleteLead"
             :disabled="isDeletingLead"
-            class="px-4 py-2 rounded-xl font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/30 flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+            class="px-4 py-2 rounded-xl font-bold bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-600/30 flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             <Trash2 class="w-3.5 h-3.5" />
-            <span>{{ isDeletingLead ? 'Deleting from Database...' : 'Yes, Delete Lead' }}</span>
+            <span>{{ isDeletingLead ? 'Deleting...' : 'Yes, Delete Lead' }}</span>
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Toast Popup Notification (Green Check / Red Notice) -->
+    <!-- Toast Popup Notification -->
     <div
       v-if="toastMessage"
       class="fixed top-5 right-5 z-50 max-w-sm w-full animate-in slide-in-from-top-5 duration-300"
@@ -1014,14 +1006,14 @@ function resetAllFilters() {
         :class="[
           'p-3.5 rounded-2xl shadow-2xl backdrop-blur border flex items-center gap-3',
           toastType === 'success'
-            ? 'bg-slate-900/95 dark:bg-slate-900/95 text-white border-emerald-500/60 shadow-emerald-500/10'
-            : 'bg-rose-950/95 text-white border-rose-500/60 shadow-rose-500/10'
+            ? 'bg-[#0D0D12]/95 text-white border-emerald-500/60 shadow-emerald-500/10'
+            : 'bg-[#1A070A]/95 text-white border-red-500/60 shadow-red-500/15'
         ]"
       >
         <div
           :class="[
             'w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0',
-            toastType === 'success' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'
+            toastType === 'success' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'
           ]"
         >
           <CheckCircle2 v-if="toastType === 'success'" class="w-4 h-4" />
@@ -1029,11 +1021,11 @@ function resetAllFilters() {
         </div>
         <div class="flex-1 min-w-0">
           <div class="font-bold text-xs">{{ toastType === 'success' ? 'Database Updated' : 'Notice' }}</div>
-          <div class="text-[11px] text-slate-300 truncate">{{ toastMessage }}</div>
+          <div class="text-[11px] text-zinc-300 truncate">{{ toastMessage }}</div>
         </div>
         <button
           @click="toastMessage = null"
-          class="text-slate-400 hover:text-white p-1 rounded-lg"
+          class="text-zinc-400 hover:text-white p-1 rounded-lg"
         >
           <X class="w-3.5 h-3.5" />
         </button>

@@ -167,6 +167,8 @@ export interface Lead {
   nextFollowUpDate: string;
   nextFollowUpTime: string;
   preferredChannel?: ContactChannel;
+  firstFollowUpComment?: string;
+  secondFollowUpComment?: string;
 
   // Stats / Counters
   totalCalls: number;
