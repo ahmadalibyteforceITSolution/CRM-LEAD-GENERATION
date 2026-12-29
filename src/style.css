@@ -65,3 +65,165 @@
 .animate-pulse-subtle {
   animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+/* ==========================================================================
+   LIGHT THEME (Crisp White, Jet Black & Crimson Red)
+   ========================================================================== */
+html.light-theme {
+  color-scheme: light;
+}
+
+html.light-theme body {
+  background-color: #f4f4f6 !important;
+  color: #111116 !important;
+}
+
+html.light-theme select option {
+  background-color: #ffffff;
+  color: #111116;
+}
+
+html.light-theme input[type="date"]::-webkit-calendar-picker-indicator,
+html.light-theme input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: none;
+}
+
+html.light-theme ::-webkit-scrollbar-track {
+  background: #f1f1f4;
+}
+
+html.light-theme ::-webkit-scrollbar-thumb {
+  background: rgba(185, 28, 28, 0.28);
+}
+
+html.light-theme ::-webkit-scrollbar-thumb:hover {
+  background: rgba(220, 38, 38, 0.55);
+}
+
+html.light-theme .crimson-ambient-bg {
+  background-color: #f4f4f6;
+  background-image:
+    radial-gradient(circle at 10% 10%, rgba(220, 38, 38, 0.06), transparent 40%),
+    radial-gradient(circle at 90% 90%, rgba(185, 28, 28, 0.07), transparent 44%);
+}
+
+/* Light theme surface remapping */
+html.light-theme .bg-\[\#060608\],
+html.light-theme .bg-\[\#070406\] {
+  background-color: #f4f4f6 !important;
+}
+
+html.light-theme .bg-\[\#0A0A0D\]\/95,
+html.light-theme .bg-\[\#09090C\]\/95,
+html.light-theme .bg-\[\#0B0B0F\],
+html.light-theme .bg-\[\#0B0B0F\]\/95,
+html.light-theme .bg-\[\#0D0D12\],
+html.light-theme .bg-\[\#09090D\],
+html.light-theme .bg-\[\#0E0E13\],
+html.light-theme .bg-\[\#0C0C10\]\/95,
+html.light-theme .bg-\[\#07070A\] {
+  background-color: #ffffff !important;
+}
+
+html.light-theme .bg-\[\#0E0709\]\/95 {
+  background-color: #fef2f2 !important;
+  border-color: #fecaca !important;
+}
+
+html.light-theme .bg-\[\#13131A\],
+html.light-theme .bg-\[\#14141A\],
+html.light-theme .bg-\[\#14141B\],
+html.light-theme .bg-\[\#14141C\],
+html.light-theme .bg-\[\#0A0A0E\] {
+  background-color: #f4f4f6 !important;
+}
+
+html.light-theme .hover\:bg-red-950\/20:hover {
+  background-color: #fef2f2 !important;
+}
+
+html.light-theme .hover\:bg-white\/\[0\.05\]:hover,
+html.light-theme .hover\:bg-white\/\[0\.06\]:hover,
+html.light-theme .hover\:bg-white\/\[0\.08\]:hover,
+html.light-theme .hover\:bg-white\/10:hover {
+  background-color: #f4f4f6 !important;
+}
+
+/* Light theme borders */
+html.light-theme .border-white\/\[0\.06\],
+html.light-theme .border-white\/\[0\.07\],
+html.light-theme .border-white\/\[0\.08\],
+html.light-theme .border-white\/10,
+html.light-theme .border-white\/15 {
+  border-color: #e4e4e7 !important;
+}
+
+html.light-theme .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e4e4e7 !important;
+}
+
+html.light-theme .border-red-900\/40,
+html.light-theme .border-red-900\/35 {
+  border-color: #fecaca !important;
+}
+
+/* Light theme typography (excludes solid colored buttons & dark crimson banners) */
+html.light-theme .text-white:not(.theme-dark-surface):not(.theme-dark-surface *):not(button[class*="bg-red-"]):not(button[class*="from-red-"]):not(button[class*="bg-emerald-"]):not(button[class*="bg-amber-"]):not([class*="bg-red-600"]):not([class*="from-red-700"]) {
+  color: #111116 !important;
+}
+
+html.light-theme .text-zinc-100:not(.theme-dark-surface *),
+html.light-theme .text-zinc-200:not(.theme-dark-surface *) {
+  color: #18181b !important;
+}
+
+html.light-theme .text-zinc-300:not(.theme-dark-surface *) {
+  color: #3f3f46 !important;
+}
+
+html.light-theme .text-zinc-400:not(.theme-dark-surface *) {
+  color: #52525b !important;
+}
+
+html.light-theme .text-zinc-500:not(.theme-dark-surface *) {
+  color: #71717a !important;
+}
+
+html.light-theme .text-red-400:not(.theme-dark-surface *) {
+  color: #dc2626 !important;
+}
+
+html.light-theme .text-red-300:not(.theme-dark-surface *) {
+  color: #b91c1c !important;
+}
+
+html.light-theme .bg-red-950\/60,
+html.light-theme .bg-red-950\/70,
+html.light-theme .bg-red-950\/50,
+html.light-theme .bg-red-950\/40 {
+  background-color: #fee2e2 !important;
+  color: #991b1b !important;
+}
+
+html.light-theme .bg-emerald-950\/60,
+html.light-theme .bg-emerald-950\/70,
+html.light-theme .bg-emerald-950\/50 {
+  background-color: #dcfce7 !important;
+  color: #166534 !important;
+}
+
+html.light-theme .bg-amber-950\/60,
+html.light-theme .bg-amber-950\/50 {
+  background-color: #fef3c7 !important;
+  color: #92400e !important;
+}
+
+html.light-theme .text-emerald-400:not(.theme-dark-surface *),
+html.light-theme .text-emerald-300:not(.theme-dark-surface *) {
+  color: #15803d !important;
+}
+
+html.light-theme .text-amber-400:not(.theme-dark-surface *),
+html.light-theme .text-amber-300:not(.theme-dark-surface *) {
+  color: #b45309 !important;
+}

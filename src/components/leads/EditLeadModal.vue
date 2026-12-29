@@ -189,7 +189,7 @@ async function handleSaveLead() {
     <div class="bg-[#0D0D12] border border-red-900/40 rounded-2xl sm:rounded-3xl shadow-[0_25px_70px_-15px_rgba(0,0,0,0.95)] w-full max-w-3xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[92vh] relative">
 
       <!-- Modal Header -->
-      <div class="px-5 sm:px-6 py-4 border-b border-red-900/40 flex items-center justify-between bg-gradient-to-r from-[#3D060E] via-[#6B0B18] to-[#120406] text-white flex-shrink-0">
+      <div class="theme-dark-surface px-5 sm:px-6 py-4 border-b border-red-900/40 flex items-center justify-between bg-gradient-to-r from-[#3D060E] via-[#6B0B18] to-[#120406] text-white flex-shrink-0">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-black/40 border border-white/15 text-red-400 flex items-center justify-center shadow-sm flex-shrink-0">
             <Pencil class="w-5 h-5" />

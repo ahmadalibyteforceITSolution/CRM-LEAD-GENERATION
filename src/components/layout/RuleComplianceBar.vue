@@ -20,7 +20,7 @@ function toggleRuleFilter() {
 </script>
 
 <template>
-  <div class="border-b border-red-900/40 bg-gradient-to-r from-[#090406] via-[#26060C] to-[#090406] text-white px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs flex flex-wrap items-center justify-between gap-2 shadow-inner">
+  <div class="theme-dark-surface border-b border-red-900/40 bg-gradient-to-r from-[#090406] via-[#26060C] to-[#090406] text-white px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs flex flex-wrap items-center justify-between gap-2 shadow-inner">
     <!-- Left: 5 Rules Badge and compact description -->
     <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
       <div class="flex items-center gap-1 sm:gap-1.5 px-2 py-0.5 rounded bg-red-600/20 text-red-300 font-semibold border border-red-500/35 text-[10px] sm:text-xs flex-shrink-0">

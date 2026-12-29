@@ -12,8 +12,11 @@ import {
   Flame,
   RotateCcw,
   Sparkles,
-  LogOut
+  LogOut,
+  Sun,
+  Moon
 } from 'lucide-vue-next';
+import { currentTheme, toggleTheme } from '@/utils/theme';
 
 const store = useCRMStore();
 
@@ -166,6 +169,17 @@ function handleRefreshDB() {
       </div>
 
       <div class="flex items-center gap-1.5 flex-shrink-0">
+        <!-- Dark / Light Theme Toggle -->
+        <button
+          @click="toggleTheme()"
+          :title="currentTheme === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme'"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-[#13131A] hover:bg-[#1B1B24] text-zinc-200 border border-white/10 hover:border-red-500/40 transition-colors"
+        >
+          <Sun v-if="currentTheme === 'dark'" class="w-3.5 h-3.5 text-amber-400" />
+          <Moon v-else class="w-3.5 h-3.5 text-red-500" />
+          <span class="hidden xl:inline">{{ currentTheme === 'dark' ? 'Light' : 'Dark' }}</span>
+        </button>
+
         <!-- Hard Refresh Sync DB -->
         <button
           @click="store.fetchAllFromDB()"

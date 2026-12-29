@@ -15,8 +15,11 @@ import {
   Eye,
   EyeOff,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Sun,
+  Moon
 } from 'lucide-vue-next';
+import { currentTheme, toggleTheme } from '@/utils/theme';
 
 const store = useCRMStore();
 
@@ -108,7 +111,7 @@ async function handleSignup() {
     <div class="relative z-10 w-full max-w-5xl bg-[#0C0C10]/95 border border-red-900/35 backdrop-blur-xl rounded-2xl sm:rounded-3xl shadow-[0_25px_80px_-15px_rgba(0,0,0,0.9)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 my-auto">
 
       <!-- LEFT BRAND HERO (Deep Crimson Gradient Panel) -->
-      <div class="lg:col-span-5 p-6 sm:p-8 lg:p-10 bg-gradient-to-br from-[#3D060E] via-[#7A0D1C] to-[#1A0407] border-b lg:border-b-0 lg:border-r border-red-900/40 flex flex-col justify-between relative overflow-hidden">
+      <div class="theme-dark-surface lg:col-span-5 p-6 sm:p-8 lg:p-10 bg-gradient-to-br from-[#3D060E] via-[#7A0D1C] to-[#1A0407] border-b lg:border-b-0 lg:border-r border-red-900/40 flex flex-col justify-between relative overflow-hidden">
         <div class="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.12)_1px,transparent_1px)] [background-size:18px_18px] opacity-15"></div>
         <div class="absolute -bottom-24 -right-24 w-64 h-64 bg-red-500/20 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -229,7 +232,17 @@ async function handleSignup() {
                 {{ authMode === 'login' ? 'Sign in with your assigned CRM credentials' : 'Register your sales rep profile to get started' }}
               </p>
             </div>
-            <div class="flex items-center gap-1 bg-[#14141A] p-1 rounded-xl border border-white/[0.08]">
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                @click="toggleTheme()"
+                :title="currentTheme === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme'"
+                class="p-2 rounded-xl bg-[#14141A] border border-white/[0.08] text-zinc-300 hover:border-red-500/40 transition-colors"
+              >
+                <Sun v-if="currentTheme === 'dark'" class="w-4 h-4 text-amber-400" />
+                <Moon v-else class="w-4 h-4 text-red-600" />
+              </button>
+              <div class="flex items-center gap-1 bg-[#14141A] p-1 rounded-xl border border-white/[0.08]">
               <button
                 type="button"
                 @click="authMode = 'login'; localError = ''"
@@ -254,6 +267,7 @@ async function handleSignup() {
               >
                 Create Account
               </button>
+              </div>
             </div>
           </div>
 

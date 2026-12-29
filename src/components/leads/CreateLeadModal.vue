@@ -212,7 +212,7 @@ watch(() => store.isCreateLeadModalOpen, (isOpen) => {
     <div class="bg-[#0D0D12] border border-red-900/40 rounded-2xl sm:rounded-3xl shadow-[0_25px_70px_-15px_rgba(0,0,0,0.95)] max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden relative">
 
       <!-- Header -->
-      <div class="px-5 sm:px-6 py-4 border-b border-red-900/40 bg-gradient-to-r from-[#3D060E] via-[#6B0B18] to-[#120406] text-white flex items-center justify-between flex-shrink-0">
+      <div class="theme-dark-surface px-5 sm:px-6 py-4 border-b border-red-900/40 bg-gradient-to-r from-[#3D060E] via-[#6B0B18] to-[#120406] text-white flex items-center justify-between flex-shrink-0">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-black/40 border border-white/15 flex items-center justify-center text-red-400 shadow-sm">
             <UserPlus class="w-5 h-5" />
