@@ -175,6 +175,44 @@ export const apiService = {
     }
   },
 
+  async updateSalesperson(
+    id: string,
+    updates: { name: string; email: string; role: string; password?: string; companyName?: string; previousEmail?: string; previousName?: string },
+    userRole = ''
+  ): Promise<{ success: boolean; salesperson?: Salesperson; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/salespersons/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-role': userRole
+        },
+        body: JSON.stringify(updates)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { success: false, error: data.error || 'Failed to update salesperson' };
+      return { success: true, salesperson: data.salesperson };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Network error updating salesperson' };
+    }
+  },
+
+  async deleteSalesperson(id: string, email: string, userRole = ''): Promise<{ success: boolean; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/salespersons/${encodeURIComponent(id)}?email=${encodeURIComponent(email || '')}`, {
+        method: 'DELETE',
+        headers: {
+          'x-user-role': userRole
+        }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { success: false, error: data.error || 'Failed to delete salesperson' };
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Network error deleting salesperson' };
+    }
+  },
+
   // Bulk Sync with MongoDB Atlas
   async syncDatabase(leads: Lead[], activities: ActivityHistoryItem[], salespersons: Salesperson[]): Promise<boolean> {
     try {

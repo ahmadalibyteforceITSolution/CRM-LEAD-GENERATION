@@ -188,6 +188,23 @@ const allSources: LeadSource[] = [
 
 const allPriorities: LeadPriority[] = ['Hot', 'Warm', 'Cold', 'Not Qualified'];
 
+const assignableSalespersons = computed(() => {
+  return store.salespersons.filter(sp => sp.role !== 'SuperAdmin' && sp.name.toLowerCase() !== 'superadmin');
+});
+
+function handleAssigneeChange(lead: Lead, event: Event) {
+  const target = event.target as HTMLSelectElement;
+  const newRep = target.value;
+  const leadId = lead.id || (lead as any)._id;
+  if (!leadId || !newRep) return;
+  store.updateLead(leadId, {
+    assignedSalesperson: newRep,
+    currentOwner: newRep,
+    nextFollowUpOwner: newRep
+  });
+  showToast(`Lead "${lead.name}" assigned to ${newRep}.`, 'success');
+}
+
 function handleStageChange(lead: Lead, event: Event) {
   const target = event.target as HTMLSelectElement;
   store.updateLeadStage(lead.id, target.value as PipelineStage);
@@ -612,6 +629,14 @@ function resetAllFilters() {
                 <ArrowUpDown v-else class="w-3 h-3 opacity-40" />
               </div>
             </th>
+            <th @click="toggleSort('assignedSalesperson')" class="py-3 px-3 cursor-pointer hover:text-red-400 select-none whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <span>Assigned Rep</span>
+                <ArrowUp v-if="sortKey === 'assignedSalesperson' && sortDir === 'asc'" class="w-3 h-3 text-red-500" />
+                <ArrowDown v-else-if="sortKey === 'assignedSalesperson' && sortDir === 'desc'" class="w-3 h-3 text-red-500" />
+                <ArrowUpDown v-else class="w-3 h-3 opacity-40" />
+              </div>
+            </th>
             <th class="py-3 px-3 whitespace-nowrap">Requirements / NOT Qualified</th>
             <th class="py-3 px-3 whitespace-nowrap">1ST Follow-up Comment</th>
             <th class="py-3 px-3 whitespace-nowrap">2nd Follow-up Comment</th>
@@ -732,6 +757,24 @@ function resetAllFilters() {
               </select>
             </td>
 
+            <!-- Assigned Rep (SuperAdmin can reassign inline) -->
+            <td class="py-3 px-3 whitespace-nowrap" @click.stop>
+              <select
+                v-if="store.currentUser?.role === 'SuperAdmin'"
+                :value="lead.assignedSalesperson"
+                @change="handleAssigneeChange(lead, $event)"
+                class="text-xs font-semibold rounded-lg px-2 py-1 bg-[#14141C] text-zinc-100 border border-red-500/30 focus:outline-none focus:ring-1 focus:ring-red-500 cursor-pointer"
+                title="Reassign lead to Sales Manager / Rep"
+              >
+                <option v-for="sp in assignableSalespersons" :key="sp.id" :value="sp.name">
+                  {{ sp.name }}
+                </option>
+              </select>
+              <span v-else class="text-xs font-semibold text-zinc-300">
+                {{ lead.assignedSalesperson || 'Unassigned' }}
+              </span>
+            </td>
+
             <!-- Requirements / NOT Qualified -->
             <td class="py-3 px-3">
               <div class="max-w-[160px] truncate text-zinc-300" :title="lead.notQualifiedReason || lead.notes">
@@ -798,7 +841,7 @@ function resetAllFilters() {
 
           <!-- Loading State -->
           <tr v-if="store.isLoading && !store.hasLoadedOnce">
-            <td colspan="13" class="py-16 text-center text-zinc-400">
+            <td colspan="14" class="py-16 text-center text-zinc-400">
               <div class="w-8 h-8 border-2 border-red-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
               <p class="text-xs font-semibold text-zinc-500">Syncing leads from database...</p>
             </td>
@@ -806,7 +849,7 @@ function resetAllFilters() {
 
           <!-- Empty State -->
           <tr v-else-if="store.filteredLeads.length === 0">
-            <td colspan="13" class="py-16 text-center text-zinc-400">
+            <td colspan="14" class="py-16 text-center text-zinc-400">
               <div class="max-w-sm mx-auto space-y-3">
                 <div class="w-12 h-12 rounded-full bg-[#13131A] border border-white/10 flex items-center justify-center mx-auto text-red-400">
                   <Filter class="w-6 h-6" />

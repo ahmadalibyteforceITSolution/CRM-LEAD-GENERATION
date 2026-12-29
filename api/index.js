@@ -928,6 +928,119 @@ app.post('/api/salespersons', async (req, res) => {
   }
 });
 
+// PUT update salesperson & user account (SuperAdmin only)
+app.put('/api/salespersons/:id', async (req, res) => {
+  try {
+    const requesterRole = (req.headers['x-user-role'] || '').toString().trim();
+    if (requesterRole !== 'SuperAdmin') {
+      return res.status(403).json({ success: false, error: 'Permission denied: Only SuperAdmin can edit salespersons.' });
+    }
+
+    const idParam = req.params.id;
+    const { name, email, role, password, companyName, previousEmail, previousName } = req.body;
+    const cleanEmail = email ? email.toLowerCase().trim() : '';
+    const cleanName = name ? name.trim() : '';
+    const prevEmailClean = (previousEmail || '').toLowerCase().trim();
+
+    if (!cleanName || !cleanEmail) {
+      return res.status(400).json({ success: false, error: 'Name and email are required.' });
+    }
+    if (role === 'SuperAdmin' || cleanName.toLowerCase() === 'superadmin') {
+      return res.status(400).json({ success: false, error: 'Cannot assign SuperAdmin role here.' });
+    }
+
+    await connectDB();
+
+    const spUpdate = {
+      name: cleanName,
+      email: cleanEmail,
+      role: role || 'Sales Representative'
+    };
+    const userUpdate = {
+      name: cleanName,
+      email: cleanEmail,
+      role: role || 'Sales Representative',
+      ...(companyName ? { companyName: companyName.trim() } : {}),
+      ...(password && password.trim().length >= 6 ? { password: password.trim() } : {})
+    };
+
+    // Update in-memory caches
+    const spIdx = memorySalespersons.findIndex(s => s.id === idParam || (prevEmailClean && s.email === prevEmailClean));
+    if (spIdx >= 0) {
+      memorySalespersons[spIdx] = { ...memorySalespersons[spIdx], ...spUpdate };
+    }
+    const uIdx = memoryUsers.findIndex(u => u.id === idParam || (prevEmailClean && u.email === prevEmailClean));
+    if (uIdx >= 0) {
+      memoryUsers[uIdx] = { ...memoryUsers[uIdx], ...userUpdate };
+    }
+
+    if (mongoose.connection.readyState === 1) {
+      const spFilter = prevEmailClean
+        ? { $or: [{ id: idParam }, { email: prevEmailClean }] }
+        : { $or: [{ id: idParam }, { email: cleanEmail }] };
+      const updatedSp = await SalespersonModel.findOneAndUpdate(
+        spFilter,
+        { $set: spUpdate },
+        { new: true, upsert: true, lean: true }
+      );
+
+      const userFilter = prevEmailClean
+        ? { $or: [{ id: idParam }, { email: prevEmailClean }] }
+        : { $or: [{ id: idParam }, { email: cleanEmail }] };
+      await UserModel.findOneAndUpdate(userFilter, { $set: userUpdate }, { new: true });
+
+      // If name changed, cascade update leads assigned to this salesperson
+      if (previousName && previousName.trim() && previousName.trim() !== cleanName) {
+        await LeadModel.updateMany(
+          { assignedSalesperson: previousName.trim() },
+          { $set: { assignedSalesperson: cleanName, currentOwner: cleanName, nextFollowUpOwner: cleanName } }
+        );
+      }
+
+      return res.json({ success: true, salesperson: toPlainObject(updatedSp) });
+    }
+
+    return res.json({ success: true, salesperson: { id: idParam, ...spUpdate } });
+  } catch (error) {
+    console.error('Error updating salesperson:', error.message);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// DELETE salesperson & their user login (SuperAdmin only)
+app.delete('/api/salespersons/:id', async (req, res) => {
+  try {
+    const requesterRole = (req.headers['x-user-role'] || '').toString().trim();
+    if (requesterRole !== 'SuperAdmin') {
+      return res.status(403).json({ success: false, error: 'Permission denied: Only SuperAdmin can delete salespersons.' });
+    }
+
+    const idParam = req.params.id;
+    const emailQuery = (req.query.email || '').toString().toLowerCase().trim();
+    if (emailQuery === 'admin@nexleads.io' || idParam === 'user-admin') {
+      return res.status(400).json({ success: false, error: 'Cannot delete SuperAdmin account.' });
+    }
+
+    await connectDB();
+
+    memorySalespersons = memorySalespersons.filter(s => s.id !== idParam && (!emailQuery || s.email !== emailQuery));
+    memoryUsers = memoryUsers.filter(u => u.id !== idParam && (!emailQuery || u.email !== emailQuery));
+
+    if (mongoose.connection.readyState === 1) {
+      const filter = emailQuery
+        ? { $or: [{ id: idParam }, { email: emailQuery }] }
+        : { id: idParam };
+      await SalespersonModel.deleteMany(filter);
+      await UserModel.deleteMany({ ...filter, role: { $ne: 'SuperAdmin' } });
+    }
+
+    return res.json({ success: true, message: 'Salesperson deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting salesperson:', error.message);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // POST bulk sync
 app.post('/api/sync', async (req, res) => {
   try {

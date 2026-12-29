@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useCRMStore } from '@/stores/crmStore';
 import {
   FileSpreadsheet,
@@ -8,7 +8,8 @@ import {
   X,
   FileCheck,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  UserCheck
 } from 'lucide-vue-next';
 
 const store = useCRMStore();
@@ -21,6 +22,22 @@ const duplicateErrors = ref<string[]>([]);
 const successMessage = ref<string>('');
 
 const isImporting = ref<boolean>(false);
+
+const assignableSalespersons = computed(() => {
+  return store.salespersons.filter(sp => sp.role !== 'SuperAdmin' && sp.name.toLowerCase() !== 'superadmin');
+});
+
+const selectedImportAssignee = ref<string>('');
+
+watch(() => store.isImportExportModalOpen, (isOpen) => {
+  if (isOpen) {
+    if (store.currentUser?.role === 'SuperAdmin' || store.currentUser?.role === 'Admin') {
+      selectedImportAssignee.value = assignableSalespersons.value[0]?.name || 'Laiba Khan';
+    } else {
+      selectedImportAssignee.value = store.currentUser?.name || store.currentSalesperson || 'Laiba Khan';
+    }
+  }
+}, { immediate: true });
 
 function handleExport() {
   store.exportLeadsToCSV();
@@ -113,9 +130,13 @@ async function confirmImport() {
   successMessage.value = '';
   isImporting.value = true;
   try {
-    const result = await store.importLeadsFromCSV(parsedData.value);
+    const targetRep = (store.currentUser?.role === 'SuperAdmin' || store.currentUser?.role === 'Admin')
+      ? selectedImportAssignee.value
+      : (store.currentUser?.name || store.currentSalesperson || 'Laiba Khan');
+    const result = await store.importLeadsFromCSV(parsedData.value, targetRep);
     if (result.imported > 0) {
-      successMessage.value = `Successfully imported ${result.imported} lead(s) into the CRM!`;
+      const assignedNote = targetRep && targetRep !== '__csv__' ? ` and assigned to ${targetRep}` : '';
+      successMessage.value = `Successfully imported ${result.imported} lead(s)${assignedNote}!`;
     }
     const allErrors = [...result.duplicates, ...result.errors];
     if (allErrors.length > 0) {
@@ -280,6 +301,30 @@ function downloadSampleCSV() {
             </button>
           </div>
 
+          <!-- Target Sales Manager / Rep Assignment Selector -->
+          <div class="p-3 rounded-xl bg-[#13131A] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <UserCheck class="w-4 h-4 text-red-400 flex-shrink-0" />
+              <div>
+                <div class="font-bold text-white text-xs">Send / Assign Imported Leads To</div>
+                <div class="text-[10px] text-zinc-400">Select which Sales Manager or Salesperson will receive these leads</div>
+              </div>
+            </div>
+            <select
+              v-if="store.currentUser?.role === 'SuperAdmin' || store.currentUser?.role === 'Admin'"
+              v-model="selectedImportAssignee"
+              class="bg-[#0D0D12] border border-red-500/40 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-red-600/35 cursor-pointer min-w-[180px]"
+            >
+              <option v-for="sp in assignableSalespersons" :key="sp.id" :value="sp.name">
+                {{ sp.name }} ({{ sp.role }})
+              </option>
+              <option value="__csv__">Use CSV "Assigned Salesperson" Column</option>
+            </select>
+            <span v-else class="px-3 py-1.5 rounded-xl bg-[#0D0D12] border border-white/10 text-xs font-bold text-zinc-200">
+              {{ selectedImportAssignee }}
+            </span>
+          </div>
+
           <div class="border-2 border-dashed border-white/15 rounded-xl p-6 text-center hover:border-red-500/60 transition-colors bg-[#13131A]">
             <Upload class="w-8 h-8 mx-auto text-red-400 mb-2" />
             <label class="font-bold text-red-400 hover:text-red-300 hover:underline cursor-pointer">
@@ -296,11 +341,12 @@ function downloadSampleCSV() {
           </div>
 
           <!-- Parsed count banner -->
-          <div v-if="parsedLeadsCount !== null" class="p-3 rounded-xl bg-red-950/50 border border-red-700/60 flex items-center justify-between">
+          <div v-if="parsedLeadsCount !== null" class="p-3 rounded-xl bg-red-950/50 border border-red-700/60 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <FileCheck class="w-4 h-4 text-red-400" />
+              <FileCheck class="w-4 h-4 text-red-400 flex-shrink-0" />
               <span class="font-bold text-red-100">
-                {{ parsedLeadsCount }} leads detected and ready to import
+                {{ parsedLeadsCount }} leads ready → Assign to:
+                <span class="underline text-white">{{ selectedImportAssignee === '__csv__' ? 'CSV Column' : selectedImportAssignee }}</span>
               </span>
             </div>
 

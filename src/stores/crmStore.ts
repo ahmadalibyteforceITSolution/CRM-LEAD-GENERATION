@@ -259,6 +259,52 @@ export const useCRMStore = defineStore('crm', () => {
     }
   }
 
+  async function updateSalesProfile(
+    id: string,
+    updates: { name: string; email: string; role: string; password?: string; companyName?: string; previousEmail?: string; previousName?: string }
+  ): Promise<{ success: boolean; error?: string }> {
+    if (currentUser.value?.role !== 'SuperAdmin') {
+      return { success: false, error: 'Permission denied: Only SuperAdmin can edit salespersons.' };
+    }
+    const res = await apiService.updateSalesperson(id, updates, currentUser.value.role);
+    if (!res.success) return { success: false, error: res.error };
+
+    const idx = salespersons.value.findIndex(s => s.id === id || (updates.previousEmail && s.email.toLowerCase() === updates.previousEmail.toLowerCase()));
+    if (idx >= 0) {
+      salespersons.value[idx] = {
+        ...salespersons.value[idx],
+        name: updates.name.trim(),
+        email: updates.email.toLowerCase().trim(),
+        role: updates.role
+      };
+    }
+
+    if (updates.previousName && updates.previousName.trim() !== updates.name.trim()) {
+      leads.value.forEach(l => {
+        if ((l.assignedSalesperson || '').trim().toLowerCase() === updates.previousName!.trim().toLowerCase()) {
+          l.assignedSalesperson = updates.name.trim();
+          l.currentOwner = updates.name.trim();
+          l.nextFollowUpOwner = updates.name.trim();
+        }
+      });
+    }
+    return { success: true };
+  }
+
+  async function deleteSalesProfile(id: string, email: string): Promise<{ success: boolean; error?: string }> {
+    if (currentUser.value?.role !== 'SuperAdmin') {
+      return { success: false, error: 'Permission denied: Only SuperAdmin can delete salespersons.' };
+    }
+    const res = await apiService.deleteSalesperson(id, email, currentUser.value.role);
+    if (!res.success) return { success: false, error: res.error };
+
+    salespersons.value = salespersons.value.filter(s => s.id !== id && s.email.toLowerCase() !== (email || '').toLowerCase());
+    if (selectedSalespersonFilter.value !== 'all' && !salespersons.value.some(s => s.name === selectedSalespersonFilter.value)) {
+      selectedSalespersonFilter.value = 'all';
+    }
+    return { success: true };
+  }
+
   async function registerUser(data: { name: string; email: string; password: string; role?: string; companyName?: string }): Promise<boolean> {
     isAuthLoading.value = true;
     authError.value = '';
@@ -516,26 +562,37 @@ export const useCRMStore = defineStore('crm', () => {
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   });
 
+  // Base leads visible to the currently logged-in user
+  // SuperAdmin & Admin see all leads; Sales Managers & Reps see only leads assigned to them
+  const visibleLeads = computed(() => {
+    if (!currentUser.value) return [];
+    if (currentUser.value.role === 'SuperAdmin' || currentUser.value.role === 'Admin') {
+      return leads.value;
+    }
+    const userRep = (currentUser.value.name || '').trim().toLowerCase();
+    return leads.value.filter(l => (l.assignedSalesperson || '').trim().toLowerCase() === userRep);
+  });
+
   const queueFollowUpsDueToday = computed(() => {
-    return leads.value.filter(
+    return visibleLeads.value.filter(
       l => l.stage !== 'Won / Closed' && l.stage !== 'Lost' && l.priority !== 'Not Qualified' && isFollowUpDueToday(l.nextFollowUpDate)
     );
   });
 
   const queueUpcomingFollowUps = computed(() => {
-    return leads.value.filter(
+    return visibleLeads.value.filter(
       l => l.stage !== 'Won / Closed' && l.stage !== 'Lost' && l.priority !== 'Not Qualified' && isFollowUpUpcoming(l.nextFollowUpDate)
     );
   });
 
   const queueOverdueFollowUps = computed(() => {
-    return leads.value.filter(
+    return visibleLeads.value.filter(
       l => l.stage !== 'Won / Closed' && l.stage !== 'Lost' && l.priority !== 'Not Qualified' && isFollowUpOverdue(l.nextFollowUpDate, l.nextFollowUpTime)
     );
   });
 
   const queueNotContacted = computed(() => {
-    return leads.value.filter(
+    return visibleLeads.value.filter(
       l =>
         l.stage === 'New Lead' &&
         (l.totalCalls || 0) === 0 &&
@@ -544,35 +601,35 @@ export const useCRMStore = defineStore('crm', () => {
   });
 
   const queueNoResponse = computed(() => {
-    return leads.value.filter(l => l.stage === 'Call Attempted' || (l.tags && l.tags.includes('No Response')));
+    return visibleLeads.value.filter(l => l.stage === 'Call Attempted' || (l.tags && l.tags.includes('No Response')));
   });
 
   const queueHotLeadsRequiringAction = computed(() => {
-    return leads.value.filter(l => l.priority === 'Hot' && l.stage !== 'Won / Closed' && l.stage !== 'Lost');
+    return visibleLeads.value.filter(l => l.priority === 'Hot' && l.stage !== 'Won / Closed' && l.stage !== 'Lost');
   });
 
   const queueProposalsRequiringFollowUp = computed(() => {
-    return leads.value.filter(l => l.stage === 'Proposal Sent' || l.stage === 'Negotiation');
+    return visibleLeads.value.filter(l => l.stage === 'Proposal Sent' || l.stage === 'Negotiation');
   });
 
   const nonCompliantLeads = computed(() => {
-    return leads.value.filter(l => !checkLeadCompliance(l).isCompliant);
+    return visibleLeads.value.filter(l => !checkLeadCompliance(l).isCompliant);
   });
 
   const queueNotQualified = computed(() => {
-    return leads.value.filter(l => l.priority === 'Not Qualified');
+    return visibleLeads.value.filter(l => l.priority === 'Not Qualified');
   });
 
   const activePipelineValue = computed(() => {
-    return leads.value
+    return visibleLeads.value
       .filter(l => l.stage !== 'Won / Closed' && l.stage !== 'Lost')
       .reduce((acc, l) => acc + (l.dealValue || 0), 0);
   });
 
   const complianceRate = computed(() => {
-    if (leads.value.length === 0) return 100;
-    const compliantCount = leads.value.filter(l => checkLeadCompliance(l).isCompliant).length;
-    return Math.round((compliantCount / leads.value.length) * 100);
+    if (visibleLeads.value.length === 0) return 100;
+    const compliantCount = visibleLeads.value.filter(l => checkLeadCompliance(l).isCompliant).length;
+    return Math.round((compliantCount / visibleLeads.value.length) * 100);
   });
 
   // Duplicate lead lookup helper (normalized phone, WhatsApp, or non-placeholder email)
@@ -604,13 +661,7 @@ export const useCRMStore = defineStore('crm', () => {
     const validStart = startDateFilter.value && fullDateRegex.test(startDateFilter.value) ? startDateFilter.value : '';
     const validEnd = endDateFilter.value && fullDateRegex.test(endDateFilter.value) ? endDateFilter.value : '';
 
-    return leads.value.filter(lead => {
-      // Respect role-based access: SuperAdmin, Admin, and Sales Operations Manager can see all leads
-      if (currentUser.value && currentUser.value.role !== 'SuperAdmin' && currentUser.value.role !== 'Admin' && currentUser.value.role !== 'Sales Operations Manager') {
-        const leadRep = (lead.assignedSalesperson || '').trim().toLowerCase();
-        const userRep = (currentUser.value.name || '').trim().toLowerCase();
-        if (leadRep !== userRep) return false;
-      }
+    return visibleLeads.value.filter(lead => {
 
       if (activeQueueFilter.value === 'due_today' && !queueFollowUpsDueToday.value.some(l => l.id === lead.id)) return false;
       if (activeQueueFilter.value === 'upcoming' && !queueUpcomingFollowUps.value.some(l => l.id === lead.id)) return false;
@@ -1180,7 +1231,7 @@ export const useCRMStore = defineStore('crm', () => {
     return '';
   }
 
-  async function importLeadsFromCSV(parsedRows: any[]): Promise<{ imported: number; duplicates: string[]; errors: string[] }> {
+  async function importLeadsFromCSV(parsedRows: any[], targetSalesperson?: string): Promise<{ imported: number; duplicates: string[]; errors: string[] }> {
     let importedCount = 0;
     const duplicates: string[] = [];
     const errors: string[] = [];
@@ -1209,7 +1260,10 @@ export const useCRMStore = defineStore('crm', () => {
       const secondComment = getRowVal(row, ['2nd Follow-up Comment', '2ND Follow-up Comment', '2nd Follow Up Comment']);
       const email = getRowVal(row, ['Email', 'Email Address']);
       const source = getRowVal(row, ['Lead Source', 'Source']);
-      const rep = getRowVal(row, ['Assigned Salesperson', 'Assigned Rep', 'Rep']);
+      const csvRep = getRowVal(row, ['Assigned Salesperson', 'Assigned Rep', 'Rep']);
+      const resolvedAssignee = (targetSalesperson && targetSalesperson !== '__csv__')
+        ? targetSalesperson
+        : (csvRep || currentSalesperson.value);
 
       const numericBudget = Number(budgetStr.replace(/[^0-9.]/g, '')) || 0;
       const priority = normalizePriority(priorityRaw);
@@ -1239,7 +1293,9 @@ export const useCRMStore = defineStore('crm', () => {
           dealValue: numericBudget,
           areaSize: getRowVal(row, ['Area Size', 'Area']),
           timeline: getRowVal(row, ['Timeline']),
-          assignedSalesperson: rep || currentSalesperson.value,
+          assignedSalesperson: resolvedAssignee,
+          currentOwner: resolvedAssignee,
+          nextFollowUpOwner: resolvedAssignee,
           nextAction: getRowVal(row, ['Next Action']) || firstComment || '',
           nextFollowUpDate: parseFlexibleDate(followUpDateRaw),
           nextFollowUpTime: getRowVal(row, ['Next Follow-Up Time']) || ''
@@ -1343,6 +1399,8 @@ export const useCRMStore = defineStore('crm', () => {
     isCreateLeadModalOpen,
     isCreateProfileModalOpen,
     createSalesProfile,
+    updateSalesProfile,
+    deleteSalesProfile,
     isEditLeadModalOpen,
     editingLeadId,
     isQuickCallModalOpen,
